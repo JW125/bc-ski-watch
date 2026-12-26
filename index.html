@@ -4,208 +4,496 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Backcountry ski openings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1b2430; background: #f4f7fb; }
-  header { padding: 16px 16px 8px; }
-  h1 { font-size: 1.35rem; margin: 0 0 8px; }
-  h2 { font-size: 1.1rem; margin: 18px 16px 8px; }
-  .meta { margin: 2px 0; font-size: 0.95rem; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
-  button.chip { border: 1px solid #b7c3d4; background: white; border-radius: 999px; padding: 8px 12px; font-size: 0.9rem; }
-  button.chip.active { background: #1d4e89; color: white; border-color: #1d4e89; }
-  .map { height: 62vh; min-height: 320px; margin: 0 12px 8px; border-radius: 12px; overflow: hidden; border: 1px solid #d5deea; }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 16px 16px; font-size: 0.9rem; }
-  .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-  .popup { font-size: 0.9rem; max-width: 260px; }
-  .popup h3 { margin: 0 0 6px; font-size: 1rem; }
-  .popup ul { padding-left: 18px; margin: 6px 0; }
-  .popup a { color: #1d4e89; }
+  :root {
+    --slate: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    color: var(--slate);
+    background: linear-gradient(180deg, #e8eef6 0%, #f7f9fc 180px, #f4f7fb 100%);
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 22px 18px 40px; }
+  .top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.03em; }
+  .sub { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+  .live {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+    border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700;
+  }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 22px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 16px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+  }
+  .stat b { display: block; font-size: 1.15rem; letter-spacing: -0.03em; }
+  .stat span { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+  h2 { margin: 8px 0 10px; font-size: 1.15rem; letter-spacing: -0.02em; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  button.chip {
+    border: 1px solid #cbd5e1; background: white; color: #334155;
+    border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+  }
+  button.chip.active { background: #0f172a; color: white; border-color: #0f172a; }
+  .split {
+    display: grid; grid-template-columns: minmax(0, 65%) minmax(280px, 35%);
+    gap: 12px; align-items: stretch; margin-bottom: 12px;
+  }
+  .map-shell {
+    position: relative; background: white; border: 1px solid var(--line); border-radius: 18px;
+    overflow: hidden; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06); min-height: 540px;
+  }
+  .map { height: 540px; width: 100%; }
+  .inspector {
+    background: white; border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    height: 540px; overflow: auto; padding: 14px;
+  }
+  .op-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .op-head h3 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { border-radius: 999px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; background: #f1f5f9; color: #334155; }
+  .pill.heli { background: #fff1e8; color: #c2410c; }
+  .pill.cat { background: #e0f2fe; color: #0369a1; }
+  a.check {
+    flex: none; text-decoration: none; background: #0f172a; color: white;
+    border-radius: 999px; padding: 8px 12px; font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .kpi span { display: block; color: var(--muted); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi b { display: block; margin-top: 3px; font-size: 0.92rem; }
+  .month { margin-top: 12px; }
+  .month h4 { margin: 0 0 8px; font-size: 0.75rem; letter-spacing: 0.08em; color: #475569; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid.rows { grid-template-columns: 1fr; }
+  .trip { border: 1px solid var(--line); border-radius: 12px; padding: 8px 9px; background: #fff; }
+  .trip .when { font-weight: 800; font-size: 0.92rem; letter-spacing: -0.02em; }
+  .trip .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+  .tag { border-radius: 999px; padding: 2px 7px; font-size: 0.7rem; font-weight: 700; background: #f1f5f9; color: #334155; }
+  .tag.price { background: #ecfeff; color: #0e7490; }
+  .tag.peak { background: #fef3c7; color: #92400e; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .sched { display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; font-weight: 700; color: #334155; }
+  .empty { color: var(--muted); padding: 18px 4px; }
+  .pin {
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; color: white; font: 700 11px/1 Inter, system-ui, sans-serif;
+    border: 2px solid white; border-radius: 999px; padding: 6px 8px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+  }
+  .pin.selected { outline: 3px solid #0f172a; outline-offset: 1px; }
+  .leaflet-div-icon { background: transparent; border: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; color: #475569; font-size: 0.82rem; margin: 0 0 26px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .map { height: 420px; }
+    .map-shell { min-height: 420px; }
+    .inspector { height: auto; max-height: 540px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Backcountry ski openings</h1>
-  <p class="meta" id="updated"></p>
-  <p class="meta" id="counts"></p>
-  <p class="meta" id="duration"></p>
-</header>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Backcountry ski openings</h1>
+      <p class="sub" id="updated"></p>
+    </div>
+    <div class="live"><i></i> Live</div>
+  </div>
+  <div class="stats" id="stats"></div>
 
-<h2>Map 1 — Pricing and trip length</h2>
-<div class="chips" id="price-chips">
-  <button class="chip active" data-len="all">All</button>
-  <button class="chip" data-len="1">1-Day</button>
-  <button class="chip" data-len="3">3-Day</button>
-  <button class="chip" data-len="4">4+ Day</button>
-  <button class="chip active" data-type="all">All types</button>
-  <button class="chip" data-type="heli">Heli</button>
-  <button class="chip" data-type="cat">Cat</button>
-</div>
-<div id="map-price" class="map"></div>
-<div class="legend">
-  <span><i class="swatch" style="background:#d9480f"></i>Open trips</span>
-  <span><i class="swatch" style="background:#9aa6b2"></i>No verified opening</span>
-</div>
+  <h2>Map 1 — Pricing and trip days</h2>
+  <div class="toolbar" id="price-chips">
+    <button class="chip active" data-open="open">Open only</button>
+    <button class="chip" data-open="all">All operators</button>
+    <button class="chip active" data-len="all">All lengths</button>
+    <button class="chip" data-len="1">1-day</button>
+    <button class="chip" data-len="3">3-day</button>
+    <button class="chip" data-len="4">4+ day</button>
+    <button class="chip active" data-type="all">All types</button>
+    <button class="chip" data-type="heli">Heli</button>
+    <button class="chip" data-type="cat">Cat</button>
+    <button class="chip" data-zoom="open">Open Regions</button>
+    <button class="chip" data-zoom="bc">BC Interior</button>
+    <button class="chip" data-zoom="all">All 58 (incl. AK)</button>
+  </div>
+  <div class="split">
+    <div class="map-shell"><div id="map-price" class="map"></div></div>
+    <aside class="inspector" id="inspect-price"></aside>
+  </div>
+  <div class="legend">
+    <span><i class="swatch" style="background:#e85d04"></i>Heli</span>
+    <span><i class="swatch" style="background:#0284c7"></i>Cat</span>
+  </div>
 
-<h2>Map 2 — Open midweek and weekend availability</h2>
-<div class="chips" id="sched-chips">
-  <button class="chip active" data-sched="all">All</button>
-  <button class="chip" data-sched="midweek">Midweek</button>
-  <button class="chip" data-sched="weekend">Weekend</button>
+  <h2>Map 2 — Open midweek and weekend availability</h2>
+  <div class="toolbar" id="sched-chips">
+    <button class="chip active" data-sched="all">All</button>
+    <button class="chip" data-sched="midweek">Midweek</button>
+    <button class="chip" data-sched="weekend">Weekend</button>
+    <button class="chip active" data-open="open">Open only</button>
+    <button class="chip" data-open="all">All operators</button>
+    <button class="chip" data-zoom="open">Open Regions</button>
+    <button class="chip" data-zoom="bc">BC Interior</button>
+    <button class="chip" data-zoom="all">All 58 (incl. AK)</button>
+  </div>
+  <div class="split">
+    <div class="map-shell"><div id="map-sched" class="map"></div></div>
+    <aside class="inspector" id="inspect-sched"></aside>
+  </div>
+  <div class="legend">
+    <span><i class="swatch" style="background:#2563eb"></i>Midweek</span>
+    <span><i class="swatch" style="background:#059669"></i>Weekend</span>
+    <span><i class="swatch" style="background:#7c3aed"></i>Both / mixed</span>
+  </div>
 </div>
-<div id="map-sched" class="map"></div>
-<div class="legend">
-  <span><i class="swatch" style="background:#1c7ed6"></i>Midweek only</span>
-  <span><i class="swatch" style="background:#2f9e44"></i>Weekend only</span>
-  <span><i class="swatch" style="background:#7048e8"></i>Both midweek and weekend</span>
-  <span><i class="swatch" style="background:#9aa6b2"></i>No verified opening</span>
-</div>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const DATA = {"updated": "2026-12-26 12:52:01 ET", "opening_count": 118, "operator_open_count": 6, "duration": "210 seconds (3:30)", "counts": {"midweek": 82, "weekend": 20, "both": 16}, "markers": [{"name": "Bella Coola Heli Sports", "lat": 52.372, "lon": -126.754, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.bellacoolaheliskiing.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Coast Range Heli-Skiing", "lat": 50.116, "lon": -122.957, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://coastrange.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Powder Mountain Catskiing and Heliskiing", "lat": 50.09, "lon": -122.98, "region": "BC", "type": "Heli / Cat", "type_raw": "both", "url": "https://www.powdermountaincatskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Mica Heliskiing", "lat": 52.078, "lon": -118.566, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.micaheli.com/availability", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Whistler Heli-Skiing", "lat": 50.116, "lon": -122.957, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.whistlerblackcomb.com/explore-the-resort/activities-and-events/whistler-heli-skiing/whistler-heli-skiing.aspx", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Silver Tip Lodge Heli-Skiing", "lat": 52.6181911, "lon": -120.3783699, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://silvertipheliskiing.com/winter-booking/", "has_openings": true, "lengths": [5, 6], "schedule": "both", "openings": [{"dates": "Jan 10, 2027 - Jan 14, 2027", "arrival": "Jan 10, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$8,789 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Jan 20, 2027 - Jan 24, 2027", "arrival": "Jan 20, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$12,416 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Feb 2, 2027 - Feb 6, 2027", "arrival": "Feb 2, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$12,889 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Feb 6, 2027 - Feb 11, 2027", "arrival": "Feb 6, 2027", "product": "Heli-Skiing", "length": "6-day", "length_days": 6, "price": "$15,734 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 5, 2027 - Mar 9, 2027", "arrival": "Mar 5, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$15,734 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 17, 2027 - Mar 21, 2027", "arrival": "Mar 17, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "Check site", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 21, 2027 - Mar 25, 2027", "arrival": "Mar 21, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$12,416 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 29, 2027 - Apr 2, 2027", "arrival": "Mar 29, 2027", "product": "Heli-Skiing", "length": "5-day", "length_days": 5, "price": "$11,387 CAD", "seats": "Check site", "schedule": "both"}]}, {"name": "Selkirk Tangiers Heli Skiing", "lat": 51.302, "lon": -116.963, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://selkirk-tangiers.com/plan-your-trip/book-heli-skiing/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Crescent Spur Heli-Skiing", "lat": 53.575, "lon": -120.68, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://crescentspur.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Mike Wiegele Helicopter Skiing", "lat": 52.106, "lon": -119.308, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.wiegele.com/whats-new/specials", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Great Bear Heli Skiing", "lat": 54.516, "lon": -128.603, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.greatbearheliskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Great Canadian Heli-Skiing", "lat": 51.45, "lon": -117.6, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://canadianheli-skiing.com/bookings/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "RK Heliski", "lat": 50.65, "lon": -116.35, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://rkheliski.com/request-availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Northern Escape Heli-Skiing", "lat": 54.516, "lon": -128.603, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.neheliskiing.com/available-dates.html", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Stellar Heliskiing", "lat": 49.912, "lon": -116.91, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://stellarheliskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Tyax Lodge and Heliskiing", "lat": 50.95, "lon": -122.78, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://tyax.com/packages/standby-program/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "White Wilderness Heliskiing", "lat": 54.65, "lon": -128.7, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.wwheliski.com/en/book/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Snowwater Heli Skiing", "lat": 49.38, "lon": -117.43, "region": "BC", "type": "Heli / Cat", "type_raw": "both", "url": "https://snowwater.com/book", "has_openings": true, "lengths": [5], "schedule": "both", "openings": [{"dates": "February 7th - 10th (arrive Feb 6th)", "arrival": "", "product": "", "length": "5-day", "length_days": 5, "price": "Check site", "seats": "4", "schedule": "both"}]}, {"name": "Skeena Heliskiing", "lat": 54.782, "lon": -127.168, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://skeenaheliskiing.com/heli-skiing-rates-dates/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "CMH Heli-Skiing", "lat": 50.998, "lon": -118.196, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.cmhheli.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Last Frontier Heliskiing", "lat": 56.75, "lon": -129.98, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.lastfrontierheli.com/heliskiing-tours/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Bear Paw Heli-Skiing", "lat": 54.78, "lon": -127.17, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://bearpawheliskiing.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Eleven Revelstoke Lodge Heli-Skiing", "lat": 50.998, "lon": -118.196, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://elevenexperience.com/guided-adventures/skiing/heli-skiing/british-columbia", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Eagle Pass Heliski", "lat": 50.98, "lon": -118.18, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://eaglepassheli.com/booking/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Big Red Cats", "lat": 49.24, "lon": -117.86, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.bigredcatskiing.com/trip-planning/availability", "has_openings": true, "lengths": [1], "schedule": "both", "openings": [{"dates": "Mon, 4 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 5 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Tue, 5 Jan 27", "arrival": "", "product": "Day cat, Intermediate / Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 6 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 6 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Thu, 7 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 7 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Fri, 8 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Fri, 8 Jan 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Sat, 9 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "weekend"}, {"dates": "Sat, 9 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "weekend"}, {"dates": "Sun, 10 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "9", "schedule": "weekend"}, {"dates": "Sun, 10 Jan 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Mon, 11 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert -  Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Mon, 11 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 12 Jan 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Tue, 12 Jan 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Wed, 13 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "11", "schedule": "midweek"}, {"dates": "Wed, 13 Jan 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 14 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 14 Jan 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Tue, 19 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 19 Jan 27", "arrival": "", "product": "Day cat, Available - Pick the level", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "10", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "arrival": "", "product": "Day cat, Available - Pick the level", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Fri, 22 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Fri, 22 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Sat, 23 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Sat, 23 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Sun, 24 Jan 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "10", "schedule": "weekend"}, {"dates": "Sun, 24 Jan 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Mon, 25 Jan 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 27 Jan 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 27 Jan 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 28 Jan 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Mon, 1 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Thu, 4 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "4", "schedule": "midweek"}, {"dates": "Fri, 5 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Mon, 8 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 8 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Tue, 9 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 10 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert - Exp", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert & Adv", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert & Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 16 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Wed, 17 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 18 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 22 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 22 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 23 Feb 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 24 Feb 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Thu, 25 Feb 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 1 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Mon, 1 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 2 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Wed, 3 Mar 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 4 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert & Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 4 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Sat, 6 Mar 27", "arrival": "", "product": "Day cat, Pro-Level", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Sun, 7 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Sun, 7 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Mon, 8 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 8 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Mon, 8 Mar 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Tue, 9 Mar 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Tue, 9 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "10", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "arrival": "", "product": "Day cat, Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Mon, 15 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 17 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 17 Mar 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 18 Mar 27", "arrival": "", "product": "Day cat, + Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 18 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Fri, 19 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Fri, 19 Mar 27", "arrival": "", "product": "Day cat, Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Sat, 20 Mar 27", "arrival": "", "product": "Day cat, Available", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Sun, 21 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Mon, 22 Mar 27", "arrival": "", "product": "Day cat, Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "seats": "8", "schedule": "midweek"}]}, {"name": "White Grizzly Cat Skiing", "lat": 50.25, "lon": -116.98, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://whitegrizzly.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Skeena Cat Skiing", "lat": 54.7, "lon": -127.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://skeenacatskiing.ca/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Cariboo Snowcat Skiing", "lat": 52.14, "lon": -121.0, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://cariboocatskiing.com/book-now/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Baldface Lodge and Baldface Valhalla", "lat": 49.5, "lon": -117.2, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://baldface.com/waitlist/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Chatter Creek Lodge", "lat": 51.55, "lon": -117.45, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://chattercreek.ca/availability-cat-skiing-2026-2027/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Monashee Powder", "lat": 50.35, "lon": -118.55, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.monasheepowder.com/20262027-availability", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "K3 Cat Ski", "lat": 51.05306, "lon": -118.74517, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.k3catski.com/lodgeavailability.htm", "has_openings": true, "lengths": [3], "schedule": "both", "openings": [{"dates": "March 19th-21st, 2027", "arrival": "Thursday, March 18th, 2027", "product": "3-Day/3-Night Trip", "length": "3-day", "length_days": 3, "price": "$3750/person + 5% GST", "seats": "1", "schedule": "both"}]}, {"name": "Island Lake Catskiing", "lat": 49.504, "lon": -115.063, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.islandlakelodge.com/catskiing/book", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Retallack", "lat": 50.05, "lon": -117.133, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.retallack.com/catskiing/", "has_openings": true, "lengths": [3, 4], "schedule": "both", "openings": [{"dates": "Mar 19 - 21, 2027", "arrival": "Mar 18, 2027", "product": "cat-skiing", "length": "3-day", "length_days": 3, "price": "$6137.85", "seats": "14", "schedule": "both"}, {"dates": "Feb 16 \u2013 19, 2027", "arrival": "Feb 16, 2027", "product": "cat-skiing", "length": "4-day", "length_days": 4, "price": "$6137.85", "seats": "14", "schedule": "both"}]}, {"name": "Great Northern Snowcat Skiing", "lat": 54.52, "lon": -128.55, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://greatnorthernsnowcat.com/book-now/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Selkirk Snowcat Skiing", "lat": 49.78, "lon": -117.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://selkirksnowcatskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Mustang Powder", "lat": 50.85, "lon": -118.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.mustangpowder.com/availability/availability-2026-2027/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Backcountry Snowcats", "lat": 50.7, "lon": -119.2, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://snowcats.ca/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Keefer Lake Lodge", "lat": 50.78, "lon": -118.65, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://keeferlakelodge.com/winter/catskiing", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Chugach Powder Guides", "lat": 60.942, "lon": -149.166, "region": "AK", "type": "Heli / Cat", "type_raw": "both", "url": "https://www.chugachpowderguides.com/booking/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Majestic Heli Ski", "lat": 59.236, "lon": -135.445, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://majesticheliski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Points North Heli-Adventures", "lat": 59.1, "lon": -135.4, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.alaskaheliski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Tordrillo Mountain Lodge", "lat": 61.18, "lon": -152.05, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.tordrillomountainlodge.com/reservations/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Valdez Heli-Ski Guides", "lat": 61.131, "lon": -146.348, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.valdezheliskiguides.com/book", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Alaska Backcountry Guides", "lat": 59.236, "lon": -135.445, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://alaskabackcountryguides.com/packages-dates", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "SEABA", "lat": 59.22, "lon": -135.46, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://seaba-heli.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Ruby Mountain Heli", "lat": 40.7169361, "lon": -115.4156861, "region": "US", "type": "Heli / Cat", "type_raw": "both", "url": "https://helicopterskiing.com/booking/3-day-heli-package", "has_openings": true, "lengths": [1, 3], "schedule": "both", "openings": [{"dates": "Jan 22 \u2013 24", "arrival": "Arrive Thu Jan 21 \u00b7 Ski Fri\u2013Sun", "product": "3-day heli package", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "seats": "10", "schedule": "both"}, {"dates": "Feb 22 \u2013 24", "arrival": "Arrive Sun Feb 21 \u00b7 Ski Mon\u2013Wed", "product": "3-day heli package", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "seats": "2", "schedule": "both"}, {"dates": "Mar 8 \u2013 10", "arrival": "Arrive Sun Mar 7 \u00b7 Ski Mon\u2013Wed", "product": "3-day heli package", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "seats": "1", "schedule": "both"}, {"dates": "Apr 2 \u2013 4", "arrival": "Arrive Thu Apr 1 \u00b7 Ski Fri\u2013Sun", "product": "3-day heli package", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "seats": "3", "schedule": "both"}, {"dates": "Thu, Jan 14", "arrival": "Arrive Wed Jan 13 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, Jan 21", "arrival": "Arrive Wed Jan 20 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "11", "schedule": "midweek"}, {"dates": "Thu, Jan 28", "arrival": "Arrive Wed Jan 27 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Feb 18", "arrival": "Arrive Wed Feb 17 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Feb 25", "arrival": "Arrive Wed Feb 24 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Mar 18", "arrival": "Arrive Wed Mar 17 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Apr 1", "arrival": "Arrive Wed Mar 31 \u00b7 Ski Thu", "product": "1-day heli package", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "seats": "6", "schedule": "midweek"}]}, {"name": "High Mountain Heli", "lat": 43.48, "lon": -110.762, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://highmtnheli.checkfront.com/reserve/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "North Cascade Heli", "lat": 48.592, "lon": -120.404, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://reservations.heli-ski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Powderbird", "lat": 40.583, "lon": -111.656, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.snowbird.com/guiding-lessons/powderbird-helicopter-skiing/the-experience/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Sun Valley Heli Ski", "lat": 43.697, "lon": -114.352, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.sunvalleyheliski.com/full-day", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Telluride Helitrax", "lat": 37.937, "lon": -107.812, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.helitrax.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Silverton Mountain heli-skiing", "lat": 37.812, "lon": -107.664, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://silvertonmountain.com/mountain/schedule/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Diamond Peaks Heli-Ski Adventures", "lat": 40.65, "lon": -111.5, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.diamondpeaks.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Park City Powder Cats", "lat": 40.646, "lon": -111.498, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://pccats.com/booking-calendar/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Steamboat Powdercats", "lat": 40.485, "lon": -106.832, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.steamboatpowdercats.com/reserve/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Purgatory Snowcat Adventures", "lat": 37.63, "lon": -107.814, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.purgatory.ski/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Cascade Powder Cats", "lat": 48.75, "lon": -120.7, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.cascadepowderguides.com/reservations", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}, {"name": "Great Northern Powder Guides", "lat": 48.2, "lon": -114.31, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://greatnorthernpowderguides.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": []}]};
-document.getElementById('updated').textContent = 'Last updated: ' + DATA.updated;
-document.getElementById('counts').textContent = 'Verified openings: ' + DATA.opening_count + ' across ' + DATA.operator_open_count + ' operators. Midweek: ' + DATA.counts.midweek + '. Weekend: ' + DATA.counts.weekend + '. Both: ' + DATA.counts.both + '.';
-document.getElementById('duration').textContent = DATA.duration ? ('Last full-run duration: ' + DATA.duration) : 'Last full-run duration: not recorded';
+const DATA = {"lowest_price": 2241.81, "updated": "2026-12-26 12:52:01 ET", "opening_count": 118, "operator_open_count": 6, "duration": "211 seconds (3:31)", "counts": {"midweek": 82, "weekend": 20, "both": 16}, "markers": [{"name": "Bella Coola Heli Sports", "lat": 52.372, "lon": -126.754, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.bellacoolaheliskiing.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Coast Range Heli-Skiing", "lat": 50.116, "lon": -122.957, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://coastrange.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Powder Mountain Catskiing and Heliskiing", "lat": 50.09, "lon": -122.98, "region": "BC", "type": "Heli / Cat", "type_raw": "both", "url": "https://www.powdermountaincatskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Mica Heliskiing", "lat": 52.078, "lon": -118.566, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.micaheli.com/availability", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Whistler Heli-Skiing", "lat": 50.116, "lon": -122.957, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.whistlerblackcomb.com/explore-the-resort/activities-and-events/whistler-heli-skiing/whistler-heli-skiing.aspx", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Silver Tip Lodge Heli-Skiing", "lat": 52.6181911, "lon": -120.3783699, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://silvertipheliskiing.com/winter-booking/", "has_openings": true, "lengths": [5, 6], "schedule": "both", "openings": [{"dates": "Jan 10, 2027 - Jan 14, 2027", "date_label": "Jan 10\u201314", "month": "JAN", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$8,789 CAD", "price_badge": "$8,789 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Jan 20, 2027 - Jan 24, 2027", "date_label": "Jan 20\u201324", "month": "JAN", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$12,416 CAD", "price_badge": "$12,416 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Feb 2, 2027 - Feb 6, 2027", "date_label": "Feb 2\u20136", "month": "FEB", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$12,889 CAD", "price_badge": "$12,889 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Feb 6, 2027 - Feb 11, 2027", "date_label": "Feb 6\u201311", "month": "FEB", "peak": false, "product": "Heli-Skiing", "level": "", "length": "6-day", "length_days": 6, "price": "$15,734 CAD", "price_badge": "$15,734 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 5, 2027 - Mar 9, 2027", "date_label": "Mar 5\u20139", "month": "MAR", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$15,734 CAD", "price_badge": "$15,734 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 17, 2027 - Mar 21, 2027", "date_label": "Mar 17\u201321", "month": "MAR", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "Check site", "price_badge": "Check site", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 21, 2027 - Mar 25, 2027", "date_label": "Mar 21\u201325", "month": "MAR", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$12,416 CAD", "price_badge": "$12,416 CAD", "seats": "Check site", "schedule": "both"}, {"dates": "Mar 29, 2027 - Apr 2, 2027", "date_label": "Mar 29\u2013Apr 2", "month": "MAR", "peak": false, "product": "Heli-Skiing", "level": "", "length": "5-day", "length_days": 5, "price": "$11,387 CAD", "price_badge": "$11,387 CAD", "seats": "Check site", "schedule": "both"}], "price_min": 8789.0, "price_max": 15734.0, "open_count": 8, "seat_hint": null}, {"name": "Selkirk Tangiers Heli Skiing", "lat": 51.302, "lon": -116.963, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://selkirk-tangiers.com/plan-your-trip/book-heli-skiing/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Crescent Spur Heli-Skiing", "lat": 53.575, "lon": -120.68, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://crescentspur.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Mike Wiegele Helicopter Skiing", "lat": 52.106, "lon": -119.308, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.wiegele.com/whats-new/specials", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Great Bear Heli Skiing", "lat": 54.516, "lon": -128.603, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.greatbearheliskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Great Canadian Heli-Skiing", "lat": 51.45, "lon": -117.6, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://canadianheli-skiing.com/bookings/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "RK Heliski", "lat": 50.65, "lon": -116.35, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://rkheliski.com/request-availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Northern Escape Heli-Skiing", "lat": 54.516, "lon": -128.603, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.neheliskiing.com/available-dates.html", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Stellar Heliskiing", "lat": 49.912, "lon": -116.91, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://stellarheliskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Tyax Lodge and Heliskiing", "lat": 50.95, "lon": -122.78, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://tyax.com/packages/standby-program/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "White Wilderness Heliskiing", "lat": 54.65, "lon": -128.7, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.wwheliski.com/en/book/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Snowwater Heli Skiing", "lat": 49.38, "lon": -117.43, "region": "BC", "type": "Heli / Cat", "type_raw": "both", "url": "https://snowwater.com/book", "has_openings": true, "lengths": [5], "schedule": "both", "openings": [{"dates": "February 7th - 10th (arrive Feb 6th)", "date_label": "Feb 7\u201310", "month": "FEB", "peak": false, "product": "", "level": "", "length": "5-day", "length_days": 5, "price": "Check site", "price_badge": "Check site", "seats": "4", "schedule": "both"}], "price_min": null, "price_max": null, "open_count": 1, "seat_hint": 4}, {"name": "Skeena Heliskiing", "lat": 54.782, "lon": -127.168, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://skeenaheliskiing.com/heli-skiing-rates-dates/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "CMH Heli-Skiing", "lat": 50.998, "lon": -118.196, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.cmhheli.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Last Frontier Heliskiing", "lat": 56.75, "lon": -129.98, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://www.lastfrontierheli.com/heliskiing-tours/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Bear Paw Heli-Skiing", "lat": 54.78, "lon": -127.17, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://bearpawheliskiing.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Eleven Revelstoke Lodge Heli-Skiing", "lat": 50.998, "lon": -118.196, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://elevenexperience.com/guided-adventures/skiing/heli-skiing/british-columbia", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Eagle Pass Heliski", "lat": 50.98, "lon": -118.18, "region": "BC", "type": "Heli", "type_raw": "heli", "url": "https://eaglepassheli.com/booking/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Big Red Cats", "lat": 49.24, "lon": -117.86, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.bigredcatskiing.com/trip-planning/availability", "has_openings": true, "lengths": [1], "schedule": "both", "openings": [{"dates": "Mon, 4 Jan 27", "date_label": "Jan 4", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 5 Jan 27", "date_label": "Jan 5", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Tue, 5 Jan 27", "date_label": "Jan 5", "month": "JAN", "peak": false, "product": "Day cat, Intermediate / Advanced", "level": "Intermediate / Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 6 Jan 27", "date_label": "Jan 6", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 6 Jan 27", "date_label": "Jan 6", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Thu, 7 Jan 27", "date_label": "Jan 7", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 7 Jan 27", "date_label": "Jan 7", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Fri, 8 Jan 27", "date_label": "Jan 8", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Fri, 8 Jan 27", "date_label": "Jan 8", "month": "JAN", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Sat, 9 Jan 27", "date_label": "Jan 9", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "weekend"}, {"dates": "Sat, 9 Jan 27", "date_label": "Jan 9", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "weekend"}, {"dates": "Sun, 10 Jan 27", "date_label": "Jan 10", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "9", "schedule": "weekend"}, {"dates": "Sun, 10 Jan 27", "date_label": "Jan 10", "month": "JAN", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Mon, 11 Jan 27", "date_label": "Jan 11", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert -  Expert", "level": "Adv/Expert -  Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Mon, 11 Jan 27", "date_label": "Jan 11", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 12 Jan 27", "date_label": "Jan 12", "month": "JAN", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Tue, 12 Jan 27", "date_label": "Jan 12", "month": "JAN", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Wed, 13 Jan 27", "date_label": "Jan 13", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "11", "schedule": "midweek"}, {"dates": "Wed, 13 Jan 27", "date_label": "Jan 13", "month": "JAN", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 14 Jan 27", "date_label": "Jan 14", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 14 Jan 27", "date_label": "Jan 14", "month": "JAN", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Tue, 19 Jan 27", "date_label": "Jan 19", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Tue, 19 Jan 27", "date_label": "Jan 19", "month": "JAN", "peak": false, "product": "Day cat, Available - Pick the level", "level": "Available - Pick the level", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "date_label": "Jan 20", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "date_label": "Jan 20", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "10", "schedule": "midweek"}, {"dates": "Wed, 20 Jan 27", "date_label": "Jan 20", "month": "JAN", "peak": false, "product": "Day cat, Available - Pick the level", "level": "Available - Pick the level", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "date_label": "Jan 21", "month": "JAN", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "date_label": "Jan 21", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 21 Jan 27", "date_label": "Jan 21", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Fri, 22 Jan 27", "date_label": "Jan 22", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Fri, 22 Jan 27", "date_label": "Jan 22", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Sat, 23 Jan 27", "date_label": "Jan 23", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Sat, 23 Jan 27", "date_label": "Jan 23", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Sun, 24 Jan 27", "date_label": "Jan 24", "month": "JAN", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "10", "schedule": "weekend"}, {"dates": "Sun, 24 Jan 27", "date_label": "Jan 24", "month": "JAN", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Mon, 25 Jan 27", "date_label": "Jan 25", "month": "JAN", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 27 Jan 27", "date_label": "Jan 27", "month": "JAN", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 27 Jan 27", "date_label": "Jan 27", "month": "JAN", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 28 Jan 27", "date_label": "Jan 28", "month": "JAN", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Mon, 1 Feb 27", "date_label": "Feb 1", "month": "FEB", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "date_label": "Feb 3", "month": "FEB", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "date_label": "Feb 3", "month": "FEB", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Feb 27", "date_label": "Feb 3", "month": "FEB", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Thu, 4 Feb 27", "date_label": "Feb 4", "month": "FEB", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "4", "schedule": "midweek"}, {"dates": "Fri, 5 Feb 27", "date_label": "Feb 5", "month": "FEB", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Mon, 8 Feb 27", "date_label": "Feb 8", "month": "FEB", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 8 Feb 27", "date_label": "Feb 8", "month": "FEB", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Tue, 9 Feb 27", "date_label": "Feb 9", "month": "FEB", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 10 Feb 27", "date_label": "Feb 10", "month": "FEB", "peak": false, "product": "Day cat, + Adv/Expert - Exp", "level": "Adv/Expert - Exp", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "date_label": "Feb 11", "month": "FEB", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "date_label": "Feb 11", "month": "FEB", "peak": false, "product": "Day cat, + Adv/Expert & Adv", "level": "Adv/Expert & Adv", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 11 Feb 27", "date_label": "Feb 11", "month": "FEB", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "date_label": "Feb 15", "month": "FEB", "peak": false, "product": "Day cat, + Adv/Expert & Expert", "level": "Adv/Expert & Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "date_label": "Feb 15", "month": "FEB", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 15 Feb 27", "date_label": "Feb 15", "month": "FEB", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 16 Feb 27", "date_label": "Feb 16", "month": "FEB", "peak": true, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Wed, 17 Feb 27", "date_label": "Feb 17", "month": "FEB", "peak": true, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Thu, 18 Feb 27", "date_label": "Feb 18", "month": "FEB", "peak": true, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 22 Feb 27", "date_label": "Feb 22", "month": "FEB", "peak": true, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 22 Feb 27", "date_label": "Feb 22", "month": "FEB", "peak": true, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 23 Feb 27", "date_label": "Feb 23", "month": "FEB", "peak": true, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 24 Feb 27", "date_label": "Feb 24", "month": "FEB", "peak": true, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Thu, 25 Feb 27", "date_label": "Feb 25", "month": "FEB", "peak": true, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Mon, 1 Mar 27", "date_label": "Mar 1", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Mon, 1 Mar 27", "date_label": "Mar 1", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Tue, 2 Mar 27", "date_label": "Mar 2", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "6", "schedule": "midweek"}, {"dates": "Wed, 3 Mar 27", "date_label": "Mar 3", "month": "MAR", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Wed, 3 Mar 27", "date_label": "Mar 3", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 4 Mar 27", "date_label": "Mar 4", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert & Expert", "level": "Adv/Expert & Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "midweek"}, {"dates": "Thu, 4 Mar 27", "date_label": "Mar 4", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Sat, 6 Mar 27", "date_label": "Mar 6", "month": "MAR", "peak": false, "product": "Day cat, Pro-Level", "level": "Pro-Level", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "weekend"}, {"dates": "Sun, 7 Mar 27", "date_label": "Mar 7", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "weekend"}, {"dates": "Sun, 7 Mar 27", "date_label": "Mar 7", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "3", "schedule": "weekend"}, {"dates": "Mon, 8 Mar 27", "date_label": "Mar 8", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "2", "schedule": "midweek"}, {"dates": "Mon, 8 Mar 27", "date_label": "Mar 8", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Mon, 8 Mar 27", "date_label": "Mar 8", "month": "MAR", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Tue, 9 Mar 27", "date_label": "Mar 9", "month": "MAR", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Tue, 9 Mar 27", "date_label": "Mar 9", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "date_label": "Mar 10", "month": "MAR", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "5", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "date_label": "Mar 10", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "10", "schedule": "midweek"}, {"dates": "Wed, 10 Mar 27", "date_label": "Mar 10", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "9", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "date_label": "Mar 11", "month": "MAR", "peak": false, "product": "Day cat, Expert", "level": "Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "date_label": "Mar 11", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "date_label": "Mar 11", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 11 Mar 27", "date_label": "Mar 11", "month": "MAR", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Mon, 15 Mar 27", "date_label": "Mar 15", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 17 Mar 27", "date_label": "Mar 17", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "7", "schedule": "midweek"}, {"dates": "Wed, 17 Mar 27", "date_label": "Mar 17", "month": "MAR", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, 18 Mar 27", "date_label": "Mar 18", "month": "MAR", "peak": false, "product": "Day cat, + Adv/Expert", "level": "Adv/Expert", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Thu, 18 Mar 27", "date_label": "Mar 18", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}, {"dates": "Fri, 19 Mar 27", "date_label": "Mar 19", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Fri, 19 Mar 27", "date_label": "Mar 19", "month": "MAR", "peak": false, "product": "Day cat, Intermediate", "level": "Intermediate", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Sat, 20 Mar 27", "date_label": "Mar 20", "month": "MAR", "peak": false, "product": "Day cat, Available", "level": "Available", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "12", "schedule": "weekend"}, {"dates": "Sun, 21 Mar 27", "date_label": "Mar 21", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "weekend"}, {"dates": "Mon, 22 Mar 27", "date_label": "Mar 22", "month": "MAR", "peak": false, "product": "Day cat, Advanced", "level": "Advanced", "length": "1-day", "length_days": 1, "price": "Check site", "price_badge": "Check site", "seats": "8", "schedule": "midweek"}], "price_min": null, "price_max": null, "open_count": 95, "seat_hint": null}, {"name": "White Grizzly Cat Skiing", "lat": 50.25, "lon": -116.98, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://whitegrizzly.com/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Skeena Cat Skiing", "lat": 54.7, "lon": -127.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://skeenacatskiing.ca/availability/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Cariboo Snowcat Skiing", "lat": 52.14, "lon": -121.0, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://cariboocatskiing.com/book-now/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Baldface Lodge and Baldface Valhalla", "lat": 49.5, "lon": -117.2, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://baldface.com/waitlist/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Chatter Creek Lodge", "lat": 51.55, "lon": -117.45, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://chattercreek.ca/availability-cat-skiing-2026-2027/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Monashee Powder", "lat": 50.35, "lon": -118.55, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.monasheepowder.com/20262027-availability", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "K3 Cat Ski", "lat": 51.05306, "lon": -118.74517, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.k3catski.com/lodgeavailability.htm", "has_openings": true, "lengths": [3], "schedule": "both", "openings": [{"dates": "March 19th-21st, 2027", "date_label": "Mar 19\u201321", "month": "MAR", "peak": false, "product": "3-Day/3-Night Trip", "level": "", "length": "3-day", "length_days": 3, "price": "$3750/person + 5% GST", "price_badge": "$3,750", "seats": "1", "schedule": "both"}], "price_min": 3750.0, "price_max": 3750.0, "open_count": 1, "seat_hint": 1}, {"name": "Island Lake Catskiing", "lat": 49.504, "lon": -115.063, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.islandlakelodge.com/catskiing/book", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Retallack", "lat": 50.05, "lon": -117.133, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.retallack.com/catskiing/", "has_openings": true, "lengths": [3, 4], "schedule": "both", "openings": [{"dates": "Mar 19 - 21, 2027", "date_label": "Mar 19\u201321", "month": "MAR", "peak": false, "product": "cat-skiing", "level": "", "length": "3-day", "length_days": 3, "price": "$6137.85", "price_badge": "$6,138", "seats": "14", "schedule": "both"}, {"dates": "Feb 16 \u2013 19, 2027", "date_label": "Feb 16\u201319", "month": "FEB", "peak": true, "product": "cat-skiing", "level": "", "length": "4-day", "length_days": 4, "price": "$6137.85", "price_badge": "$6,138", "seats": "14", "schedule": "both"}], "price_min": 6137.85, "price_max": 6137.85, "open_count": 2, "seat_hint": 14}, {"name": "Great Northern Snowcat Skiing", "lat": 54.52, "lon": -128.55, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://greatnorthernsnowcat.com/book-now/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Selkirk Snowcat Skiing", "lat": 49.78, "lon": -117.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://selkirksnowcatskiing.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Mustang Powder", "lat": 50.85, "lon": -118.05, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://www.mustangpowder.com/availability/availability-2026-2027/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Backcountry Snowcats", "lat": 50.7, "lon": -119.2, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://snowcats.ca/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Keefer Lake Lodge", "lat": 50.78, "lon": -118.65, "region": "BC", "type": "Cat", "type_raw": "cat", "url": "https://keeferlakelodge.com/winter/catskiing", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Chugach Powder Guides", "lat": 60.942, "lon": -149.166, "region": "AK", "type": "Heli / Cat", "type_raw": "both", "url": "https://www.chugachpowderguides.com/booking/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Majestic Heli Ski", "lat": 59.236, "lon": -135.445, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://majesticheliski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Points North Heli-Adventures", "lat": 59.1, "lon": -135.4, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.alaskaheliski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Tordrillo Mountain Lodge", "lat": 61.18, "lon": -152.05, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.tordrillomountainlodge.com/reservations/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Valdez Heli-Ski Guides", "lat": 61.131, "lon": -146.348, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://www.valdezheliskiguides.com/book", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Alaska Backcountry Guides", "lat": 59.236, "lon": -135.445, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://alaskabackcountryguides.com/packages-dates", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "SEABA", "lat": 59.22, "lon": -135.46, "region": "AK", "type": "Heli", "type_raw": "heli", "url": "https://seaba-heli.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Ruby Mountain Heli", "lat": 40.7169361, "lon": -115.4156861, "region": "US", "type": "Heli / Cat", "type_raw": "both", "url": "https://helicopterskiing.com/booking/3-day-heli-package", "has_openings": true, "lengths": [1, 3], "schedule": "both", "openings": [{"dates": "Jan 22 \u2013 24", "date_label": "Jan 22\u201324", "month": "JAN", "peak": false, "product": "3-day heli package", "level": "", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "price_badge": "$7,043", "seats": "10", "schedule": "both"}, {"dates": "Feb 22 \u2013 24", "date_label": "Feb 22\u201324", "month": "FEB", "peak": true, "product": "3-day heli package", "level": "", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "price_badge": "$7,043", "seats": "2", "schedule": "both"}, {"dates": "Mar 8 \u2013 10", "date_label": "Mar 8\u201310", "month": "MAR", "peak": false, "product": "3-day heli package", "level": "", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "price_badge": "$7,043", "seats": "1", "schedule": "both"}, {"dates": "Apr 2 \u2013 4", "date_label": "Apr 2\u20134", "month": "APR", "peak": false, "product": "3-day heli package", "level": "", "length": "3-day", "length_days": 3, "price": "$7,043.21 per seat", "price_badge": "$7,043", "seats": "3", "schedule": "both"}, {"dates": "Thu, Jan 14", "date_label": "Jan 14", "month": "JAN", "peak": false, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "12", "schedule": "midweek"}, {"dates": "Thu, Jan 21", "date_label": "Jan 21", "month": "JAN", "peak": false, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "11", "schedule": "midweek"}, {"dates": "Thu, Jan 28", "date_label": "Jan 28", "month": "JAN", "peak": false, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Feb 18", "date_label": "Feb 18", "month": "FEB", "peak": true, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Feb 25", "date_label": "Feb 25", "month": "FEB", "peak": true, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Mar 18", "date_label": "Mar 18", "month": "MAR", "peak": false, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "1", "schedule": "midweek"}, {"dates": "Thu, Apr 1", "date_label": "Apr 1", "month": "APR", "peak": false, "product": "1-day heli package", "level": "", "length": "1-day", "length_days": 1, "price": "$2,241.81 per seat", "price_badge": "$2,242", "seats": "6", "schedule": "midweek"}], "price_min": 2241.81, "price_max": 7043.21, "open_count": 11, "seat_hint": null}, {"name": "High Mountain Heli", "lat": 43.48, "lon": -110.762, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://highmtnheli.checkfront.com/reserve/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "North Cascade Heli", "lat": 48.592, "lon": -120.404, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://reservations.heli-ski.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Powderbird", "lat": 40.583, "lon": -111.656, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.snowbird.com/guiding-lessons/powderbird-helicopter-skiing/the-experience/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Sun Valley Heli Ski", "lat": 43.697, "lon": -114.352, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.sunvalleyheliski.com/full-day", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Telluride Helitrax", "lat": 37.937, "lon": -107.812, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.helitrax.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Silverton Mountain heli-skiing", "lat": 37.812, "lon": -107.664, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://silvertonmountain.com/mountain/schedule/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Diamond Peaks Heli-Ski Adventures", "lat": 40.65, "lon": -111.5, "region": "US", "type": "Heli", "type_raw": "heli", "url": "https://www.diamondpeaks.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Park City Powder Cats", "lat": 40.646, "lon": -111.498, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://pccats.com/booking-calendar/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Steamboat Powdercats", "lat": 40.485, "lon": -106.832, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.steamboatpowdercats.com/reserve/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Purgatory Snowcat Adventures", "lat": 37.63, "lon": -107.814, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.purgatory.ski/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Cascade Powder Cats", "lat": 48.75, "lon": -120.7, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://www.cascadepowderguides.com/reservations", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}, {"name": "Great Northern Powder Guides", "lat": 48.2, "lon": -114.31, "region": "US", "type": "Cat", "type_raw": "cat", "url": "https://greatnorthernpowderguides.com/", "has_openings": false, "lengths": [], "schedule": "none", "openings": [], "price_min": null, "price_max": null, "open_count": 0, "seat_hint": null}]};
+</script>
+<script>
+const MONTHS = ["JAN", "FEB", "MAR", "APR"];
 
 function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 }
 
-function linkHtml(url) {
-  if (!url) return '';
-  return '<p><a href="' + esc(url) + '" target="_blank" rel="noopener">Availability page</a></p>';
-}
-
-function openingLine(o) {
-  const bits = [o.dates];
-  if (o.arrival) bits.push(o.arrival);
-  if (o.product) bits.push(o.product);
-  bits.push(o.length);
-  bits.push(o.price);
-  bits.push('Seats: ' + o.seats);
-  return '<li>' + esc(bits.filter(Boolean).join(' · ')) + '</li>';
-}
-
-function pricePopup(m) {
-  let html = '<div class="popup"><h3>' + esc(m.name) + '</h3>';
-  html += '<p>' + esc(m.region) + ' · ' + esc(m.type) + '</p>';
-  if (!m.has_openings) {
-    html += '<p>No verified opening.</p>' + linkHtml(m.url) + '</div>';
-    return html;
+function money(n) {
+  if (n == null) return "Check site";
+  if (n >= 1000) {
+    const k = n / 1000;
+    if (Math.abs(k - Math.round(k)) < 0.05) return "$" + Math.round(k) + "k";
+    return "$" + k.toFixed(1) + "k";
   }
-  const lengths = [...new Set(m.openings.map(o => o.length))];
-  html += '<p>Trip lengths: ' + esc(lengths.join(', ')) + '</p><ul>';
-  m.openings.forEach(o => { html += openingLine(o); });
-  html += '</ul>' + linkHtml(m.url) + '</div>';
-  return html;
+  return "$" + Math.round(n);
 }
 
-function schedPopup(m) {
-  let html = '<div class="popup"><h3>' + esc(m.name) + '</h3>';
-  html += '<p>' + esc(m.region) + ' · ' + esc(m.type) + '</p>';
-  if (!m.has_openings) {
-    html += '<p>No verified opening.</p>' + linkHtml(m.url) + '</div>';
-    return html;
+function lengthsText(m) {
+  const vals = (m.lengths || []).map(n => n + "d");
+  return vals.length ? vals.join("/") : "Check site";
+}
+
+function pricePill(m) {
+  if (!m.has_openings) return m.region;
+  const lens = lengthsText(m);
+  if (m.price_min != null && m.price_max != null) {
+    const range = m.price_min === m.price_max ? money(m.price_min) : money(m.price_min) + "–" + money(m.price_max);
+    return range + " · " + lens;
   }
-  const mid = m.openings.filter(o => o.schedule === 'midweek' || o.schedule === 'both');
-  const weekend = m.openings.filter(o => o.schedule === 'weekend' || o.schedule === 'both');
-  html += '<p><strong>Midweek dates</strong></p><ul>';
-  if (!mid.length) html += '<li>None</li>';
-  mid.forEach(o => { html += openingLine(o); });
-  html += '</ul><p><strong>Weekend dates</strong></p><ul>';
-  if (!weekend.length) html += '<li>None</li>';
-  weekend.forEach(o => { html += openingLine(o); });
-  html += '</ul>' + linkHtml(m.url) + '</div>';
-  return html;
+  if (m.open_count >= 8) return m.open_count + " open · " + lens;
+  if (m.seat_hint) return m.seat_hint + " seats · " + lens;
+  return m.open_count + " open · " + lens;
 }
 
-function dot(color, radius) {
-  return { radius: radius, color: '#ffffff', weight: 1, fillColor: color, fillOpacity: 0.9 };
+function schedCounts(m) {
+  let mw = 0, wk = 0, mix = 0;
+  (m.openings || []).forEach(o => {
+    if (o.schedule === "midweek") mw += 1;
+    else if (o.schedule === "weekend") wk += 1;
+    else if (o.schedule === "both") mix += 1;
+  });
+  return { mw, wk, mix };
 }
 
-const priceMap = L.map('map-price', { tap: true }).setView([52.0, -120.0], 4);
-const schedMap = L.map('map-sched', { tap: true }).setView([52.0, -120.0], 4);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; OpenStreetMap' }).addTo(priceMap);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; OpenStreetMap' }).addTo(schedMap);
+function schedPill(m) {
+  if (!m.has_openings) return m.region;
+  const c = schedCounts(m);
+  const bits = [];
+  if (c.mw) bits.push(c.mw + " MW");
+  if (c.wk) bits.push(c.wk + " WK");
+  if (c.mix) bits.push(c.mix + " Mix");
+  return bits.join(" · ") || (m.open_count + " open");
+}
 
-let lenFilter = 'all';
-let typeFilter = 'all';
-let schedFilter = 'all';
+function typeColor(m) {
+  const t = (m.type_raw || "").toLowerCase();
+  if (t === "cat") return "#0284c7";
+  return "#e85d04";
+}
+
+function schedColor(m) {
+  if (!m.has_openings) return "#94a3b8";
+  const c = schedCounts(m);
+  const kinds = [c.mw > 0, c.wk > 0, c.mix > 0].filter(Boolean).length;
+  if (kinds > 1 || c.mix > 0) return "#7c3aed";
+  if (c.wk > 0) return "#059669";
+  if (c.mw > 0) return "#2563eb";
+  return "#7c3aed";
+}
+
+const PIN_SHIFT = {
+  "Silver Tip Lodge Heli-Skiing": [0, -34],
+  "K3 Cat Ski": [-90, -6],
+  "Retallack": [96, 4],
+  "Snowwater Heli Skiing": [100, 38],
+  "Big Red Cats": [-108, 40],
+  "Ruby Mountain Heli": [0, 0]
+};
+
+function pinIcon(text, color, selected, name) {
+  const cls = "pin" + (selected ? " selected" : "");
+  const html = '<div class="' + cls + '" style="background:' + color + '">' + esc(text) + "</div>";
+  return L.divIcon({ className: "pin-wrap", html: html, iconSize: [1, 1], iconAnchor: [46 - ((PIN_SHIFT[name] || [0, 0])[0]), 14 - ((PIN_SHIFT[name] || [0, 0])[1])] });
+}
+
+const tiles = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
+const tileOpts = { maxZoom: 12, attribution: "Tiles &copy; Esri" };
+const priceMap = L.map("map-price", { tap: true, zoomControl: true });
+const schedMap = L.map("map-sched", { tap: true, zoomControl: true });
+L.tileLayer(tiles, tileOpts).addTo(priceMap);
+L.tileLayer(tiles, tileOpts).addTo(schedMap);
+
+function openMarkers() {
+  return DATA.markers.filter(m => m.has_openings);
+}
+
+function fitOpen(map) {
+  const pts = openMarkers().map(m => [m.lat, m.lon]);
+  if (!pts.length) { map.setView([48.5, -117.5], 5); return; }
+  map.fitBounds(pts, { padding: [40, 40], maxZoom: 7 });
+}
+function fitBC(map) {
+  map.fitBounds([[48.8, -123.2], [54.9, -114.8]], { padding: [24, 24], maxZoom: 7 });
+}
+function fitAll(map) {
+  const pts = DATA.markers.map(m => [m.lat, m.lon]);
+  map.fitBounds(pts, { padding: [30, 30], maxZoom: 6 });
+}
+
+let priceOpenOnly = true;
+let schedOpenOnly = true;
+let lenFilter = "all";
+let typeFilter = "all";
+let schedFilter = "all";
+let selectedPrice = "Ruby Mountain Heli";
+let selectedSched = "Big Red Cats";
 const priceLayer = L.layerGroup().addTo(priceMap);
 const schedLayer = L.layerGroup().addTo(schedMap);
 
 function matchesLength(m) {
-  if (lenFilter === 'all') return true;
+  if (lenFilter === "all") return true;
   if (!m.has_openings) return false;
-  if (lenFilter === '1') return m.lengths.includes(1);
-  if (lenFilter === '3') return m.lengths.includes(3);
-  if (lenFilter === '4') return m.lengths.some(n => n >= 4);
+  if (lenFilter === "1") return m.lengths.includes(1);
+  if (lenFilter === "3") return m.lengths.includes(3);
+  if (lenFilter === "4") return m.lengths.some(n => n >= 4);
   return true;
 }
 function matchesType(m) {
-  if (typeFilter === 'all') return true;
-  const t = (m.type_raw || '').toLowerCase();
-  if (typeFilter === 'heli') return t === 'heli' || t === 'both';
-  if (typeFilter === 'cat') return t === 'cat' || t === 'both';
+  if (typeFilter === "all") return true;
+  const t = (m.type_raw || "").toLowerCase();
+  if (typeFilter === "heli") return t === "heli" || t === "both";
+  if (typeFilter === "cat") return t === "cat" || t === "both";
   return true;
 }
 function matchesSched(m) {
-  if (schedFilter === 'all') return true;
+  if (schedFilter === "all") return true;
   if (!m.has_openings) return false;
-  if (schedFilter === 'midweek') return m.schedule === 'midweek' || m.schedule === 'both';
-  if (schedFilter === 'weekend') return m.schedule === 'weekend' || m.schedule === 'both';
+  if (schedFilter === "midweek") return (m.openings || []).some(o => o.schedule === "midweek" || o.schedule === "both");
+  if (schedFilter === "weekend") return (m.openings || []).some(o => o.schedule === "weekend" || o.schedule === "both");
   return true;
+}
+
+function schedName(s) {
+  if (s === "midweek") return "MW";
+  if (s === "weekend") return "WK";
+  if (s === "both") return "Both";
+  return "";
+}
+function schedDot(s) {
+  if (s === "midweek") return "#2563eb";
+  if (s === "weekend") return "#059669";
+  return "#7c3aed";
+}
+
+function tripCard(o) {
+  const peak = o.peak ? '<span class="tag peak">★ Peak Window</span>' : "";
+  const level = o.level ? '<span class="tag">' + esc(o.level) + "</span>" : "";
+  const seats = o.seats && o.seats !== "Check site"
+    ? '<span class="tag">' + esc(o.seats) + " left</span>"
+    : '<span class="tag">Seats: check site</span>';
+  return '<article class="trip"><div class="when">' + esc(o.date_label) + '</div><div class="meta">'
+    + '<span class="tag">' + esc(o.length) + "</span>"
+    + '<span class="sched"><i class="dot" style="background:' + schedDot(o.schedule) + '"></i>' + esc(schedName(o.schedule)) + "</span>"
+    + '<span class="tag price">' + esc(o.price_badge) + "</span>"
+    + seats + level + peak
+    + "</div></article>";
+}
+
+function renderInspector(el, m, mode) {
+  if (!m) {
+    el.innerHTML = '<p class="empty">Select an operator on the map.</p>';
+    return;
+  }
+  const typeCls = (m.type_raw || "").toLowerCase() === "cat" ? "cat" : "heli";
+  let html = '<div class="op-head"><div><h3>' + esc(m.name) + '</h3><div class="pills">'
+    + '<span class="pill">' + esc(m.region) + "</span>"
+    + '<span class="pill ' + typeCls + '">' + esc(m.type) + "</span>"
+    + "</div></div>";
+  if (m.url) html += '<a class="check" href="' + esc(m.url) + '" target="_blank" rel="noopener">Check Availability ↗</a>';
+  html += "</div>";
+  if (!m.has_openings) {
+    html += '<p class="empty">No verified opening for this operator.</p>';
+    el.innerHTML = html;
+    return;
+  }
+  const lowest = m.price_min != null ? money(m.price_min) : "Check site";
+  html += '<div class="kpis">'
+    + '<div class="kpi"><span>Lowest price</span><b>' + esc(lowest) + "</b></div>"
+    + '<div class="kpi"><span>Trip lengths</span><b>' + esc(lengthsText(m)) + "</b></div>"
+    + '<div class="kpi"><span>Open dates</span><b>' + esc(String(m.open_count)) + "</b></div>"
+    + "</div>";
+  let rows = m.openings.slice();
+  if (mode === "sched") {
+    if (schedFilter === "midweek") rows = rows.filter(o => o.schedule === "midweek" || o.schedule === "both");
+    if (schedFilter === "weekend") rows = rows.filter(o => o.schedule === "weekend" || o.schedule === "both");
+  }
+  const groups = {};
+  rows.forEach(o => {
+    const key = o.month || "Other";
+    (groups[key] = groups[key] || []).push(o);
+  });
+  const order = MONTHS.concat(Object.keys(groups).filter(k => !MONTHS.includes(k)));
+  order.forEach(month => {
+    const list = groups[month];
+    if (!list || !list.length) return;
+    const oneDay = list.every(o => o.length_days === 1);
+    html += '<section class="month"><h4>' + esc(month) + " 2027</h4>";
+    html += '<div class="grid' + (oneDay ? "" : " rows") + '">';
+    list.forEach(o => { html += tripCard(o); });
+    html += "</div></section>";
+  });
+  el.innerHTML = html;
+}
+
+function markerByName(name) {
+  return DATA.markers.find(m => m.name === name);
 }
 
 function drawPrice() {
   priceLayer.clearLayers();
   DATA.markers.forEach(m => {
+    if (priceOpenOnly && !m.has_openings) return;
     if (!matchesLength(m) || !matchesType(m)) return;
-    const color = m.has_openings ? '#d9480f' : '#9aa6b2';
-    const marker = L.circleMarker([m.lat, m.lon], dot(color, m.has_openings ? 9 : 5));
-    marker.bindPopup(pricePopup(m));
+    const selected = m.name === selectedPrice;
+    const color = m.has_openings ? typeColor(m) : "#94a3b8";
+    const marker = L.marker([m.lat, m.lon], { icon: pinIcon(pricePill(m), color, selected, m.name), keyboard: true, title: m.name });
+    marker.on("click", () => {
+      selectedPrice = m.name;
+      drawPrice();
+      renderInspector(document.getElementById("inspect-price"), m, "price");
+    });
     marker.addTo(priceLayer);
   });
 }
+
 function drawSched() {
   schedLayer.clearLayers();
   DATA.markers.forEach(m => {
+    if (schedOpenOnly && !m.has_openings) return;
     if (!matchesSched(m)) return;
-    let color = '#9aa6b2';
-    if (m.schedule === 'midweek') color = '#1c7ed6';
-    if (m.schedule === 'weekend') color = '#2f9e44';
-    if (m.schedule === 'both') color = '#7048e8';
-    const marker = L.circleMarker([m.lat, m.lon], dot(color, m.has_openings ? 9 : 5));
-    marker.bindPopup(schedPopup(m));
+    const selected = m.name === selectedSched;
+    const marker = L.marker([m.lat, m.lon], { icon: pinIcon(schedPill(m), schedColor(m), selected, m.name), keyboard: true, title: m.name });
+    marker.on("click", () => {
+      selectedSched = m.name;
+      drawSched();
+      renderInspector(document.getElementById("inspect-sched"), m, "sched");
+    });
     marker.addTo(schedLayer);
   });
 }
 
-document.querySelectorAll('#price-chips .chip').forEach(btn => {
-  btn.addEventListener('click', () => {
+function fillHeader() {
+  const dur = DATA.duration ? " · Run " + DATA.duration : "";
+  document.getElementById("updated").textContent = "Updated " + DATA.updated + dur;
+  const lowest = DATA.lowest_price ? money(DATA.lowest_price) : "Check site";
+  const cards = [
+    [DATA.operator_open_count + " Open Operators", "With verified trips"],
+    [DATA.opening_count + " Open Trips", "January–April 2027"],
+    [DATA.counts.midweek + " Midweek / " + DATA.counts.weekend + " Weekend / " + DATA.counts.both + " Both", "Schedule split"],
+    ["From " + lowest, "Lowest listed price"]
+  ];
+  document.getElementById("stats").innerHTML = cards.map(c => '<div class="stat"><b>' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></div>").join("");
+  const openBtn = document.querySelector('#price-chips [data-open="open"]');
+  const allBtn = document.querySelector('#price-chips [data-open="all"]');
+  if (openBtn) openBtn.textContent = "Open only (" + DATA.operator_open_count + ")";
+  if (allBtn) allBtn.textContent = "All operators (" + DATA.markers.length + ")";
+  const openBtn2 = document.querySelector('#sched-chips [data-open="open"]');
+  const allBtn2 = document.querySelector('#sched-chips [data-open="all"]');
+  if (openBtn2) openBtn2.textContent = "Open only (" + DATA.operator_open_count + ")";
+  if (allBtn2) allBtn2.textContent = "All operators (" + DATA.markers.length + ")";
+}
+
+document.querySelectorAll("#price-chips .chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.open) {
+      priceOpenOnly = btn.dataset.open === "open";
+      document.querySelectorAll("#price-chips [data-open]").forEach(b => b.classList.toggle("active", b === btn));
+      drawPrice();
+    }
     if (btn.dataset.len) {
       lenFilter = btn.dataset.len;
-      document.querySelectorAll('#price-chips [data-len]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll("#price-chips [data-len]").forEach(b => b.classList.toggle("active", b === btn));
+      drawPrice();
     }
     if (btn.dataset.type) {
       typeFilter = btn.dataset.type;
-      document.querySelectorAll('#price-chips [data-type]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll("#price-chips [data-type]").forEach(b => b.classList.toggle("active", b === btn));
+      drawPrice();
     }
-    drawPrice();
+    if (btn.dataset.zoom === "open") fitOpen(priceMap);
+    if (btn.dataset.zoom === "bc") fitBC(priceMap);
+    if (btn.dataset.zoom === "all") fitAll(priceMap);
   });
 });
-document.querySelectorAll('#sched-chips .chip').forEach(btn => {
-  btn.addEventListener('click', () => {
-    schedFilter = btn.dataset.sched;
-    document.querySelectorAll('#sched-chips .chip').forEach(b => b.classList.toggle('active', b === btn));
-    drawSched();
+document.querySelectorAll("#sched-chips .chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.sched) {
+      schedFilter = btn.dataset.sched;
+      document.querySelectorAll("#sched-chips [data-sched]").forEach(b => b.classList.toggle("active", b === btn));
+      drawSched();
+      renderInspector(document.getElementById("inspect-sched"), markerByName(selectedSched), "sched");
+    }
+    if (btn.dataset.open) {
+      schedOpenOnly = btn.dataset.open === "open";
+      document.querySelectorAll("#sched-chips [data-open]").forEach(b => b.classList.toggle("active", b === btn));
+      drawSched();
+    }
+    if (btn.dataset.zoom === "open") fitOpen(schedMap);
+    if (btn.dataset.zoom === "bc") fitBC(schedMap);
+    if (btn.dataset.zoom === "all") fitAll(schedMap);
   });
 });
+
+fillHeader();
+fitOpen(priceMap);
+fitOpen(schedMap);
 drawPrice();
 drawSched();
+renderInspector(document.getElementById("inspect-price"), markerByName(selectedPrice) || openMarkers()[0], "price");
+renderInspector(document.getElementById("inspect-sched"), markerByName(selectedSched) || openMarkers()[0], "sched");
+setTimeout(() => {
+  priceMap.invalidateSize();
+  schedMap.invalidateSize();
+  fitOpen(priceMap);
+  fitOpen(schedMap);
+}, 250);
+
 </script>
 </body>
 </html>
