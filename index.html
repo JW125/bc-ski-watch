@@ -21,14 +21,13 @@
     color: var(--slate);
     background: linear-gradient(180deg, #e8eef6 0%, #f7f9fc 180px, #f4f7fb 100%);
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 22px 18px 40px; }
-  .top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
-  h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.03em; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 8px 12px 28px; }
+  .top { display: flex; justify-content: space-between; gap: 10px; align-items: center; height: 40px; margin: 0 0 2px; }
+  h1 { margin: 0; font-size: 1rem; letter-spacing: -0.02em; font-weight: 800; }
   .sub { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
   .live {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
-    border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+    color: #047857; font-size: 0.75rem; font-weight: 700; white-space: nowrap;
   }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 8px 0 22px; }
@@ -39,10 +38,13 @@
   .stat b { display: block; font-size: 1.15rem; letter-spacing: -0.03em; }
   .stat span { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
   h2 { margin: 8px 0 10px; font-size: 1.15rem; letter-spacing: -0.02em; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .toolbar, .pills-row { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px 12px; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -12px 6px; }
+  .pills-row::-webkit-scrollbar, .toolbar::-webkit-scrollbar { display: none; }
+  .section-label { margin: 14px 0 0; font-size: 0.82rem; font-weight: 700; color: #334155; }
   button.chip {
+    flex-shrink: 0; white-space: nowrap;
     border: 1px solid #cbd5e1; background: white; color: #334155;
-    border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer;
   }
   button.chip.active { background: #0f172a; color: white; border-color: #0f172a; }
   .split {
@@ -101,45 +103,35 @@
   .leaflet-div-icon { background: transparent; border: 0; }
   .legend { display: flex; flex-wrap: wrap; gap: 12px; color: #475569; font-size: 0.82rem; margin: 0 0 26px; }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-  @media (max-width: 860px) {
-    .wrap { padding: 16px 12px 28px; }
-    .stats { grid-template-columns: 1fr 1fr; }
-    .split { grid-template-columns: 1fr; }
-    .map { height: 360px; }
-    .map-shell { min-height: 360px; }
+  @media (max-width: 768px) {
+    .wrap { padding: 4px 8px 20px; }
+    .toolbar, .pills-row { margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; }
+    .split { grid-template-columns: 1fr; gap: 8px; }
+    .map { height: 56vh; min-height: 400px; max-height: 520px; }
+    .map-shell { min-height: 400px; border-radius: 12px; }
     .inspector { height: auto; max-height: none; }
-    .toolbar { gap: 6px; }
-    button.chip { padding: 6px 10px; font-size: 0.78rem; }
     .op-head { flex-wrap: wrap; }
-    h1 { font-size: 1.35rem; }
+    .legend { margin-bottom: 8px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div>
-      <h1>Backcountry ski openings</h1>
-      <p class="sub" id="updated"></p>
-    </div>
-    <div class="live"><i></i> Live</div>
+    <h1>BC Ski Watch</h1>
+    <div class="live"><i></i> <span id="updated">Updated</span></div>
   </div>
-  <div class="stats" id="stats"></div>
 
-  <h2>Map 1 — Pricing and trip days</h2>
-  <div class="toolbar" id="price-chips">
-    <button class="chip active" data-open="open">Open only</button>
-    <button class="chip" data-open="all">All operators</button>
-    <button class="chip active" data-len="all">All lengths</button>
+  <div class="toolbar pills-row" id="price-chips">
+    <button class="chip active" data-open="open">Open (6)</button>
+    <button class="chip" data-open="all">All (58)</button>
     <button class="chip" data-len="1">1-day</button>
     <button class="chip" data-len="3">3-day</button>
     <button class="chip" data-len="4">4+ day</button>
-    <button class="chip active" data-type="all">All types</button>
     <button class="chip" data-type="heli">Heli</button>
     <button class="chip" data-type="cat">Cat</button>
-    <button class="chip" data-zoom="open">Open Regions</button>
     <button class="chip" data-zoom="bc">BC Interior</button>
-    <button class="chip" data-zoom="all">All 58 (incl. AK)</button>
+    <button class="chip" data-zoom="all">All regions</button>
   </div>
   <div class="split">
     <div class="map-shell"><div id="map-price" class="map"></div></div>
@@ -150,16 +142,15 @@
     <span><i class="swatch" style="background:#0284c7"></i>Cat</span>
   </div>
 
-  <h2>Map 2 — Open midweek and weekend availability</h2>
-  <div class="toolbar" id="sched-chips">
+  <p class="section-label">Midweek &amp; Weekend</p>
+  <div class="toolbar pills-row" id="sched-chips">
     <button class="chip active" data-sched="all">All</button>
     <button class="chip" data-sched="midweek">Midweek</button>
     <button class="chip" data-sched="weekend">Weekend</button>
-    <button class="chip active" data-open="open">Open only</button>
-    <button class="chip" data-open="all">All operators</button>
-    <button class="chip" data-zoom="open">Open Regions</button>
+    <button class="chip active" data-open="open">Open (6)</button>
+    <button class="chip" data-open="all">All (58)</button>
     <button class="chip" data-zoom="bc">BC Interior</button>
-    <button class="chip" data-zoom="all">All 58 (incl. AK)</button>
+    <button class="chip" data-zoom="all">All regions</button>
   </div>
   <div class="split">
     <div class="map-shell"><div id="map-sched" class="map"></div></div>
@@ -436,24 +427,25 @@ function drawSched() {
 }
 
 function fillHeader() {
-  const dur = DATA.duration ? " · Run " + DATA.duration : "";
-  document.getElementById("updated").textContent = "Updated " + DATA.updated + dur;
-  const lowest = DATA.lowest_price ? money(DATA.lowest_price) : "Check site";
-  const cards = [
-    [DATA.operator_open_count + " Open Operators", "With verified trips"],
-    [DATA.opening_count + " Open Trips", "January–April 2027"],
-    [DATA.counts.midweek + " Midweek / " + DATA.counts.weekend + " Weekend / " + DATA.counts.both + " Both", "Schedule split"],
-    ["From " + lowest, "Lowest listed price"]
-  ];
-  document.getElementById("stats").innerHTML = cards.map(c => '<div class="stat"><b>' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></div>").join("");
+  const raw = String(DATA.updated || "");
+  const m = raw.match(/(\d{2}):(\d{2})/);
+  let label = "Updated";
+  if (m) {
+    let h = Number(m[1]);
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12;
+    if (h === 0) h = 12;
+    label = "Updated " + h + ":" + m[2] + " " + ampm;
+  }
+  document.getElementById("updated").textContent = label;
   const openBtn = document.querySelector('#price-chips [data-open="open"]');
   const allBtn = document.querySelector('#price-chips [data-open="all"]');
-  if (openBtn) openBtn.textContent = "Open only (" + DATA.operator_open_count + ")";
-  if (allBtn) allBtn.textContent = "All operators (" + DATA.markers.length + ")";
+  if (openBtn) openBtn.textContent = "Open (" + DATA.operator_open_count + ")";
+  if (allBtn) allBtn.textContent = "All (" + DATA.markers.length + ")";
   const openBtn2 = document.querySelector('#sched-chips [data-open="open"]');
   const allBtn2 = document.querySelector('#sched-chips [data-open="all"]');
-  if (openBtn2) openBtn2.textContent = "Open only (" + DATA.operator_open_count + ")";
-  if (allBtn2) allBtn2.textContent = "All operators (" + DATA.markers.length + ")";
+  if (openBtn2) openBtn2.textContent = "Open (" + DATA.operator_open_count + ")";
+  if (allBtn2) allBtn2.textContent = "All (" + DATA.markers.length + ")";
 }
 
 document.querySelectorAll("#price-chips .chip").forEach(btn => {
