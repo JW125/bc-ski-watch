@@ -113,26 +113,61 @@
     .op-head { flex-wrap: wrap; }
     .legend { margin-bottom: 8px; }
   }
+
+  .brand { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; flex: none; }
+  .nav-right { display: flex; align-items: center; gap: 6px; }
+  .seg { display: inline-flex; background: #e2e8f0; border-radius: 999px; padding: 2px; }
+  .seg-btn { border: 0; background: transparent; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 0.78rem; font-weight: 700; color: #334155; }
+  .seg-btn.active { background: #0f172a; color: white; }
+  .date-filter select { border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 8px; font: inherit; font-size: 0.75rem; background: white; max-width: 118px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .range-row { display: flex; gap: 8px; align-items: center; font-size: 0.78rem; margin: 4px 0; }
+  .range-row[hidden], #maps-view[hidden], #list-view[hidden] { display: none !important; }
+  .range-row input { font: inherit; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .list-card { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .list-card h3 { margin: 0 0 6px; font-size: 0.98rem; }
+  .list-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <h1>BC Ski Watch</h1>
-    <div class="live"><i></i> <span id="updated">Updated</span></div>
+    <div class="brand"><i class="live-dot"></i><h1>BC Ski Watch</h1></div>
+    <div class="nav-right">
+      <div class="seg" id="view-toggle" role="group" aria-label="View">
+        <button class="seg-btn active" data-view="map" type="button">Map</button>
+        <button class="seg-btn" data-view="list" type="button">List</button>
+      </div>
+      <label class="date-filter">
+        <span class="sr">Date filter</span>
+        <select id="date-filter" aria-label="Date filter">
+          <option value="all">All dates</option>
+          <option value="next14">Next 14 days</option>
+          <option value="peak">Peak Feb 16–25</option>
+          <option value="midweek">Midweek only</option>
+          <option value="weekend">Weekend only</option>
+          <option value="range">Date range</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="range-row" id="range-row" hidden>
+    <label>Start <input type="date" id="range-start" min="2027-01-01" max="2027-04-30"></label>
+    <label>End <input type="date" id="range-end" min="2027-01-01" max="2027-04-30"></label>
   </div>
 
-  <div class="toolbar pills-row" id="price-chips">
-    <button class="chip active" data-open="open">Open (6)</button>
-    <button class="chip" data-open="all">All (58)</button>
-    <button class="chip" data-len="1">1-day</button>
-    <button class="chip" data-len="3">3-day</button>
-    <button class="chip" data-len="4">4+ day</button>
-    <button class="chip" data-type="heli">Heli</button>
-    <button class="chip" data-type="cat">Cat</button>
-    <button class="chip" data-zoom="bc">BC Interior</button>
-    <button class="chip" data-zoom="all">All regions</button>
+  <div class="toolbar pills-row" id="filter-chips">
+    <button class="chip" data-month="JAN" type="button">Jan</button>
+    <button class="chip" data-month="FEB" type="button">Feb</button>
+    <button class="chip" data-month="MAR" type="button">Mar</button>
+    <button class="chip" data-month="APR" type="button">Apr</button>
+    <button class="chip" data-len="1" type="button">1-day</button>
+    <button class="chip" data-len="3" type="button">3-day</button>
+    <button class="chip" data-len="4" type="button">4+ day</button>
   </div>
+  <div id="maps-view">
   <div class="split">
     <div class="map-shell"><div id="map-price" class="map"></div></div>
     <aside class="inspector" id="inspect-price"></aside>
@@ -143,15 +178,6 @@
   </div>
 
   <p class="section-label">Midweek &amp; Weekend</p>
-  <div class="toolbar pills-row" id="sched-chips">
-    <button class="chip active" data-sched="all">All</button>
-    <button class="chip" data-sched="midweek">Midweek</button>
-    <button class="chip" data-sched="weekend">Weekend</button>
-    <button class="chip active" data-open="open">Open (6)</button>
-    <button class="chip" data-open="all">All (58)</button>
-    <button class="chip" data-zoom="bc">BC Interior</button>
-    <button class="chip" data-zoom="all">All regions</button>
-  </div>
   <div class="split">
     <div class="map-shell"><div id="map-sched" class="map"></div></div>
     <aside class="inspector" id="inspect-sched"></aside>
@@ -161,6 +187,8 @@
     <span><i class="swatch" style="background:#059669"></i>Weekend</span>
     <span><i class="swatch" style="background:#7c3aed"></i>Both / mixed</span>
   </div>
+  </div>
+  <div id="list-view" hidden></div>
   <p class="snow-note">Snow forecasts: Open-Meteo 16-day daily snowfall (inches)</p>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -437,7 +465,7 @@ function fillHeader() {
     if (h === 0) h = 12;
     label = "Updated " + h + ":" + m[2] + " " + ampm;
   }
-  document.getElementById("updated").textContent = label;
+  const updatedEl = document.getElementById("updated"); if (updatedEl) updatedEl.textContent = label;
   const openBtn = document.querySelector('#price-chips [data-open="open"]');
   const allBtn = document.querySelector('#price-chips [data-open="all"]');
   if (openBtn) openBtn.textContent = "Open (" + DATA.operator_open_count + ")";
@@ -489,7 +517,170 @@ document.querySelectorAll("#sched-chips .chip").forEach(btn => {
   });
 });
 
+
+const monthFilters = new Set();
+const lengthFilters = new Set();
+let dateFilter = "all";
+let viewMode = "map";
+
+function isoToday() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+function addDays(iso, n) {
+  const d = new Date(iso + "T00:00:00");
+  d.setDate(d.getDate() + n);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+function overlaps(days, start, end) {
+  return (days || []).some(d => d >= start && d <= end);
+}
+function openingMatches(o) {
+  if (monthFilters.size && !monthFilters.has(o.month)) return false;
+  if (lengthFilters.size) {
+    const n = o.length_days;
+    let ok = false;
+    if (lengthFilters.has("1") && n === 1) ok = true;
+    if (lengthFilters.has("3") && n === 3) ok = true;
+    if (lengthFilters.has("4") && n >= 4) ok = true;
+    if (!ok) return false;
+  }
+  const days = o.ski_days || [];
+  if (dateFilter === "next14") {
+    const start = isoToday();
+    const end = addDays(start, 13);
+    if (!overlaps(days, start, end)) return false;
+  } else if (dateFilter === "peak") {
+    if (!overlaps(days, "2027-02-16", "2027-02-25")) return false;
+  } else if (dateFilter === "midweek") {
+    if (!(o.schedule === "midweek" || o.schedule === "both")) return false;
+  } else if (dateFilter === "weekend") {
+    if (!(o.schedule === "weekend" || o.schedule === "both")) return false;
+  } else if (dateFilter === "range") {
+    const start = document.getElementById("range-start").value;
+    const end = document.getElementById("range-end").value;
+    if (start && end && !overlaps(days, start, end)) return false;
+    else if (start && !end && !overlaps(days, start, "2027-12-31")) return false;
+    else if (!start && end && !overlaps(days, "2027-01-01", end)) return false;
+  }
+  return true;
+}
+function filteredOpenings(m) {
+  return (m.openings || []).filter(openingMatches);
+}
+function markerMatches(m) {
+  if (!m.has_openings) return false;
+  return filteredOpenings(m).length > 0;
+}
+
+const _renderInspector = renderInspector;
+renderInspector = function(el, m, mode) {
+  if (!m) { _renderInspector(el, m, mode); return; }
+  const copy = Object.assign({}, m, { openings: filteredOpenings(m) });
+  copy.open_count = copy.openings.length;
+  copy.has_openings = m.has_openings && copy.openings.length > 0;
+  _renderInspector(el, copy, mode);
+};
+
+drawPrice = function() {
+  priceLayer.clearLayers();
+  DATA.markers.forEach(m => {
+    if (!markerMatches(m)) return;
+    const selected = m.name === selectedPrice;
+    const color = typeColor(m);
+    const marker = L.marker([m.lat, m.lon], { icon: pinIcon(pricePill(m), color, selected, m.name), keyboard: true, title: m.name });
+    marker.on("click", () => {
+      selectedPrice = m.name;
+      drawPrice();
+      renderInspector(document.getElementById("inspect-price"), m, "price");
+    });
+    marker.addTo(priceLayer);
+  });
+};
+drawSched = function() {
+  schedLayer.clearLayers();
+  DATA.markers.forEach(m => {
+    if (!markerMatches(m)) return;
+    const selected = m.name === selectedSched;
+    const marker = L.marker([m.lat, m.lon], { icon: pinIcon(schedPill(m), schedColor(m), selected, m.name), keyboard: true, title: m.name });
+    marker.on("click", () => {
+      selectedSched = m.name;
+      drawSched();
+      renderInspector(document.getElementById("inspect-sched"), m, "sched");
+    });
+    marker.addTo(schedLayer);
+  });
+};
+
+function renderList() {
+  const el = document.getElementById("list-view");
+  let html = '<div class="list">';
+  let count = 0;
+  DATA.markers.forEach(m => {
+    if (!m.has_openings) return;
+    filteredOpenings(m).forEach(o => {
+      count += 1;
+      html += '<article class="list-card"><div class="list-top"><h3>' + esc(m.name) + '</h3>';
+      if (m.url) html += '<a class="check" href="' + esc(m.url) + '" target="_blank" rel="noopener">Check Availability ↗</a>';
+      html += '</div>';
+      html += tripCard(o);
+      html += '</article>';
+    });
+  });
+  if (!count) html += '<p class="empty">No trips match these filters.</p>';
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function refreshViews() {
+  drawPrice();
+  drawSched();
+  renderInspector(document.getElementById("inspect-price"), markerByName(selectedPrice), "price");
+  renderInspector(document.getElementById("inspect-sched"), markerByName(selectedSched), "sched");
+  renderList();
+}
+
+document.querySelectorAll("#filter-chips .chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.month) {
+      if (monthFilters.has(btn.dataset.month)) monthFilters.delete(btn.dataset.month);
+      else monthFilters.add(btn.dataset.month);
+      btn.classList.toggle("active", monthFilters.has(btn.dataset.month));
+    }
+    if (btn.dataset.len) {
+      if (lengthFilters.has(btn.dataset.len)) lengthFilters.delete(btn.dataset.len);
+      else lengthFilters.add(btn.dataset.len);
+      btn.classList.toggle("active", lengthFilters.has(btn.dataset.len));
+    }
+    refreshViews();
+  });
+});
+document.querySelectorAll("#view-toggle .seg-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    viewMode = btn.dataset.view;
+    document.querySelectorAll("#view-toggle .seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("maps-view").hidden = viewMode !== "map";
+    document.getElementById("list-view").hidden = viewMode !== "list";
+    if (viewMode === "map") setTimeout(() => { priceMap.invalidateSize(); schedMap.invalidateSize(); fitOpen(priceMap); fitOpen(schedMap); }, 60);
+  });
+});
+document.getElementById("date-filter").addEventListener("change", (e) => {
+  dateFilter = e.target.value;
+  document.getElementById("range-row").hidden = dateFilter !== "range";
+  refreshViews();
+});
+document.getElementById("range-start").addEventListener("change", refreshViews);
+document.getElementById("range-end").addEventListener("change", refreshViews);
+
 fillHeader();
+renderList();
+
 fitOpen(priceMap);
 fitOpen(schedMap);
 drawPrice();
