@@ -1218,17 +1218,28 @@ setTimeout(() => {
     });
     return candidates[0] || null;
   }
+  // True when lift tickets, lodging, and fuel are known and only the child lesson price is missing.
+  function lessonOnlyMissing(t) {
+    if (!t || t.party_mode === "couples") return false;
+    const missing = requiredMissing(t);
+    return missing.length === 1 && missing[0] === "child_lesson";
+  }
+  function subtotalPlus(c, comp, t) {
+    const value = (t.sampled ? "~" : "") + cash(Math.round(c.known_subtotal_usd)) + "+";
+    return num(comp.avis_car) ? value : value + " + car";
+  }
   function priceLabel(t, headline = false) {
     if (!t) return "Check site";
     const c = costFor(t, chosen(t)), comp = c.components_usd || {};
     const missing = requiredMissing(t);
-    if (headline && validation(t).status === "flagged_for_validation") return "⚠ Validate";
+    // A price warning stays visible as a badge. It does not replace the price.
     if (missing.length) {
       if (missing.includes("lift_tickets")) {
         if (num(comp.hotel)) return "Hotel " + cash(comp.hotel) + " + lifts";
         return "Check lifts";
       }
       if (missing.includes("hotel")) return "Check lodging";
+      if (lessonOnlyMissing(t) && num(c.known_subtotal_usd)) return subtotalPlus(c, comp, t);
       if (missing.includes("child_lesson")) return "Check lesson";
       return "Check fuel";
     }
@@ -1239,6 +1250,7 @@ setTimeout(() => {
   function costTag(t) {
     if (!t) return "";
     const c = costFor(t, chosen(t));
+    if (lessonOnlyMissing(t)) return "lesson extra";
     if (requiredMissing(t).length) return "incomplete";
     return c.complete ? "est." : "";
   }
@@ -1262,8 +1274,8 @@ setTimeout(() => {
       const trips = resortTrips(r).filter(t => {
         if (state.weekend !== "all" && t.weekend_id !== state.weekend) return false;
         if (state.april && state.weekend === "all" && (t.weekend_id.slice(5, 7) !== "04" || closed(t))) return false;
-        if (!isCouples() && state.lesson === "private" && !oneHour(t)) return false;
-        if (!isCouples() && state.lesson === "group" && !halfDay(t)) return false;
+        if (!isCouples() && state.lesson === "private" && !oneHour(t) && num((t.private || {}).price_usd)) return false;
+        if (!isCouples() && state.lesson === "group" && !halfDay(t) && num(groupLesson(t).price_usd)) return false;
         return true;
       });
       return trips.length ? {r, trips, best: best(trips)} : null;
@@ -1323,7 +1335,7 @@ setTimeout(() => {
     if (t.season_status && t.season_status.status !== "before_projected_close") h += '<div class="ne-closed">' + esc(t.season_status.note) + "</div>";
 
     h += '<div class="ne-block" data-section="subtotal"><div class="ne-line ne-total-line"><strong>' +
-      (requiredMissing(t).length ? "Incomplete trip cost" : c.complete ? "Estimated all-in total (USD)" : "Estimated total + car (USD)") +
+      (lessonOnlyMissing(t) ? "Lift + lodging" + (num(comp.avis_car) ? " + car" : "") + ", lesson extra (USD)" : requiredMissing(t).length ? "Incomplete trip cost" : c.complete ? "Estimated all-in total (USD)" : "Estimated total + car (USD)") +
       '</strong><span class="ne-amount">' + esc(priceLabel(t)) + "</span></div>";
     if (num(comp.lift_tickets) || num(comp.hotel)) {
       const parts = [["Lift tickets", comp.lift_tickets]];
@@ -1331,17 +1343,20 @@ setTimeout(() => {
       parts.push(["Lodging", comp.hotel], ["Rental car", comp.avis_car], ["Est. fuel + tolls", comp.fuel_tolls]);
       h += '<div class="ne-muted">' + parts.map(x => esc(x[0]) + " " + (num(x[1]) ? cash(x[1]) : "unavailable")).join(" · ") + "</div>";
     }
+    if (lessonOnlyMissing(t)) h += '<div class="ne-missing" data-lesson-extra="1">+ Lesson extra. The lesson price is not published for this option. Add the child lesson cost.</div>';
     if (!couples) {
       h += '<div class="ne-totals">';
       ["private", "group"].forEach(kind => {
         const cc = costFor(t, kind), cm = cc.components_usd || {};
         const miss = (cc.missing_components || []).filter(x => x !== "avis_car");
         let label;
-        if (miss.length) label = "Incomplete";
+        const lessonOnly = miss.length === 1 && miss[0] === "child_lesson" && num(cm.lift_tickets) && num(cm.hotel) && num(cm.fuel_tolls) && num(cc.known_subtotal_usd);
+        if (lessonOnly) label = cash(Math.round(cc.known_subtotal_usd)) + "+" + (num(cm.avis_car) ? "" : " + car");
+        else if (miss.length) label = "Incomplete";
         else label = cash(Math.round(cc.known_subtotal_usd)) + (num(cm.avis_car) ? "" : " + car");
         const vv = (t.validation || {})[age + "_" + kind] || {};
         h += '<div class="ne-total' + (k === kind ? " chosen" : "") + '" data-subtotal="' + kind + '"><div class="ne-line"><strong>' + (kind === "private" ? "Private" : "Group") + '</strong><span class="ne-amount">' + esc(label) + "</span></div>";
-        h += '<div class="' + (cc.complete ? "ne-muted" : "ne-missing") + '">' + (cc.complete ? "Includes all listed costs" : "Missing: " + esc(missingText(cc))) + "</div>";
+        h += '<div class="' + (cc.complete ? "ne-muted" : "ne-missing") + '">' + (cc.complete ? "Includes all listed costs" : lessonOnly ? "Lesson extra: add the child lesson cost" : "Missing: " + esc(missingText(cc))) + "</div>";
         if (cc.included_lift_credit_usd) h += '<div class="ne-muted">Includes ' + cash(cc.included_lift_credit_usd) + " lift credit from lesson.</div>";
         if (vv.status === "flagged_for_validation") h += '<span class="ne-validate">⚠ Validate</span>';
         h += "</div>";
@@ -1730,7 +1745,7 @@ setTimeout(() => {
       legend.className = "legend";
       $("ne-map").parentElement.appendChild(legend);
     }
-    legend.innerHTML = '<span>' + (state.labels === "drive" ? "Map: drive time from AVE92" : (isMulti() ? "Map: est. total · ~ sampled price · + car = car extra" : "Map: est. trip total · + car = car extra")) + '</span><button type="button" id="ne-label-toggle">' + (state.labels === "drive" ? "Show prices" : "Show drive times") + "</button>";
+    legend.innerHTML = '<span>' + (state.labels === "drive" ? "Map: drive time from AVE92" : (isMulti() ? "Map: est. total · ~ sampled price · + car = car extra" : (isCouples() ? "Map: est. trip total · + car = car extra" : "Map: est. total · + = lesson extra · + car = car extra"))) + '</span><button type="button" id="ne-label-toggle">' + (state.labels === "drive" ? "Show prices" : "Show drive times") + "</button>";
     others.innerHTML = (rest.length ? '<p class="section-label">Other resorts · sorted by drive time</p>' : "")
       + rest.map(e => '<button type="button" class="ne-resort-row" data-ne-select="' + esc(e.r.id) + '">' + rowSummary(e) + "</button>").join("");
 
@@ -1740,7 +1755,7 @@ setTimeout(() => {
     }).join("") : '<p class="empty" style="padding:12px">No resorts match these filters.</p>';
 
     $("ne-footer").innerHTML = "<div>Updated " + esc(NE.fetched_et || "") + ". Drive times are one-way estimates from Avis AVE92, 240 E 92nd St, NYC.</div>"
-      + "<div>Map prices use the lowest-priced trip with all required costs that did not trigger a price warning. Open a trip for its full breakdown.</div>"
+      + "<div>Map prices use the lowest-priced open trip with all required costs. A price warning shows as a badge and does not hide the price." + (isCouples() ? "" : " A price with + has lift tickets, lodging, rental car, and fuel, but the child lesson price is not published. Add the lesson cost.") + " Open a trip for its full breakdown.</div>"
       + (isMulti() ? [MD ? MD.rule : "", MD ? MD.day_type_rule : "", "Sampled estimates use live quotes for other dates in the same month. ~ marks a total that includes a sampled price."] : isCouples() ? (NE.assumptions || []).slice(3,4) : (NE.assumptions || []).slice(0,2)).concat((NE.assumptions || []).slice(4)).map(a => "<div>" + esc(a) + "</div>").join("")
       + "<div>Snow forecasts: Open-Meteo 16-day daily snowfall (inches).</div>";
     drawNE(entries);
