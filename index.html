@@ -1307,7 +1307,8 @@ setTimeout(() => {
     if (l.name) h += "<div>" + esc(l.name) + "</div>";
     if (duration || l.lesson_date && num(l.price_usd)) h += "<div>" + esc([duration, l.lesson_date ? day(l.lesson_date) : ""].filter(Boolean).join(" · ")) + "</div>";
     if (l.age_group) h += '<div class="ne-muted">' + esc(l.age_group) + "</div>";
-    const notes = [l.lift_ticket_note, l.rental_note, l.note, l.reason].filter(Boolean);
+    const publicReason = x => typeof x === "string" && /Headless browser|RuntimeError|HTTP \d{3}|Traceback|automated read-only/i.test(x) ? "The lesson price could not be read from the official page." : x;
+    const notes = [l.lift_ticket_note, l.rental_note, l.note, publicReason(l.reason)].filter(Boolean);
     [...new Set(notes)].forEach(n => { h += '<div class="ne-muted">' + esc(n) + "</div>"; });
     if (num(l.day_of_price_usd)) h += '<div class="ne-muted">Day-of price: ' + cash(l.day_of_price_usd) + "</div>";
     if (l.season && !/^Current published rate; season not stated/.test(l.season)) h += '<div class="ne-muted">' + esc(l.season) + "</div>";
@@ -1404,7 +1405,7 @@ setTimeout(() => {
     if (c.included_lift_credit_usd) h += '<div class="ne-muted">Total after lesson credit: ' + cash(comp.lift_tickets) + "</div>";
     if (!couples && (lift.child || {})["6"] === 0) h += '<div class="ne-free-tag">Age 6 skis free at this resort.</div>';
     if (!couples && lift.child_policy) h += '<div class="ne-muted">' + esc(lift.child_policy) + "</div>";
-    if (!num(total)) h += '<div class="ne-missing">Lift rate unavailable for these dates.' + (lift.reason ? " " + esc(lift.reason) : "") + "</div>";
+    if (!num(total)) h += '<div class="ne-missing">Lift rate unavailable for these dates.' + (lift.reason ? " " + esc(/Headless browser|RuntimeError|HTTP \d{3}|Traceback/i.test(lift.reason) ? "The lift price could not be read from the source." : lift.reason) : "") + "</div>";
     if (lift.basis) h += '<div class="ne-muted">' + esc(lift.basis) + (lift.season ? " · " + esc(lift.season) : "") + (lift.source_updated ? " · Source updated " + esc(lift.source_updated) : "") + "</div>";
     const source = lift.source_url || r.lift_url;
     const sourceName = u => {
