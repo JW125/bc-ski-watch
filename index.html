@@ -310,7 +310,7 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .range-row { display: flex; gap: var(--space-8); align-items: center; font-size: 14px; line-height: 20px; margin: var(--space-4) 0; padding: 0 var(--space-8); }
   .range-row[hidden], #maps-view[hidden], #list-view[hidden] { display: none !important; }
-  .range-row input { font: inherit; color: var(--color-text); border: var(--border-control); border-radius: var(--radius-md); padding: var(--space-4) var(--space-8); background: var(--color-surface); }
+  .range-row input { font: inherit; color: var(--color-text); border: var(--border-control); border-radius: var(--radius-md); padding: var(--space-4) var(--space-8); background: var(--color-surface); min-height: 36px; }
   .statstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 0; padding: var(--space-4) var(--space-8); border-bottom: var(--border); font-size: 12px; line-height: 16px; font-weight: 600; white-space: normal; overflow: visible; }
   .statstrip span { padding: 0 var(--space-8); border-right: var(--border); }
   .statstrip span:first-child { padding-left: 0; }
@@ -491,7 +491,8 @@
     .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot { flex: none; margin-left: 0; }
     .inspector .grid.dense > details.trip { padding: 0; }
     .inspector .grid.dense > .trip-plain { padding: var(--space-4) var(--space-8); }
-    .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain { min-height: 43px; align-content: center; align-items: center; padding-top: 5px; padding-bottom: 3px; column-gap: var(--space-8); }
+    .inspector .grid.dense details.trip summary { min-height: 43px; align-content: center; align-items: center; padding-top: var(--space-4); padding-bottom: var(--space-2); column-gap: var(--space-8); }
+    .inspector .grid.dense .trip-plain { min-height: 44px; align-content: center; align-items: center; padding-top: var(--space-4); padding-bottom: var(--space-2); column-gap: var(--space-8); }
     .inspector .grid.dense .trip-price { text-align: right; }
   }
   @media (max-width: 389px) {
@@ -515,7 +516,8 @@
   .grid.dense details.trip summary, .grid.dense .trip-plain { grid-template-columns: minmax(0, 1fr) max-content 16px; column-gap: var(--space-8); }
   .list-line .price { text-align: right; }
   .ne-trip > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .ne-row-main b, .ne-head-price, .ne-trip-price { justify-self: end; text-align: right; }
+  .ne-row-main > span b, .ne-head-price, .ne-trip-price { justify-self: end; text-align: right; }
+  .ne-row-main > span { justify-self: end; text-align: right; }
   a.check, a.mini, .drawer a, #ne-view a:not(.leaflet-control-zoom a) { display: inline-flex; align-items: center; gap: var(--space-4); }
   .peakstar, .tag.snow, .sched { display: inline-flex; align-items: center; gap: var(--space-2); }
   @media (max-width: 600px) {
@@ -1444,6 +1446,13 @@ function expandControlsWhereRoom(){
       if (stacked && o.bottom <= r.top) growY = Math.min(growY, Math.max(0, (r.top - o.bottom) / 2));
       if (sideBySide && stacked) { growX = 0; growY = 0; }
     });
+    if (el.matches("#list-view a.mini")) {
+      var host = el.closest(".list-row, .list-row-plain");
+      if (host) {
+        var hr = host.getBoundingClientRect();
+        growY = Math.min(growY, Math.max(0, r.top - hr.top), Math.max(0, hr.bottom - r.bottom));
+      }
+    }
     el.style.setProperty("--hit-x", Math.max(0, growX).toFixed(1) + "px");
     el.style.setProperty("--hit-y", Math.max(0, growY).toFixed(1) + "px");
   });
@@ -1466,8 +1475,8 @@ function revealFocused(el){
     face.scrollIntoView({block: "nearest", inline: "nearest"});
     pr = face.getBoundingClientRect();
     mr = map.getBoundingClientRect();
-    var dx = pr.left < mr.left ? pr.left - mr.left : pr.right > mr.right ? pr.right - mr.right : 0;
-    var dy = pr.top < mr.top ? pr.top - mr.top : pr.bottom > mr.bottom ? pr.bottom - mr.bottom : 0;
+    var dx = pr.left < mr.left + 4 ? pr.left - (mr.left + 4) : pr.right > mr.right - 4 ? pr.right - (mr.right - 4) : 0;
+    var dy = pr.top < mr.top + 4 ? pr.top - (mr.top + 4) : pr.bottom > mr.bottom - 4 ? pr.bottom - (mr.bottom - 4) : 0;
     var leaflet = map.id === "map-price" ? priceMap : map.id === "map-sched" ? schedMap : map.neMap;
     if (leaflet && (dx || dy)) leaflet.panBy([dx, dy], {animate: false});
   }
