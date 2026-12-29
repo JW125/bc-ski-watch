@@ -391,24 +391,44 @@
   .inspector .icon, .trip .icon, .list .icon, .statstrip .icon, #ne-view .icon, .tag .icon, .legend .icon { width: 14px; height: 14px; flex-basis: 14px; }
   .icon-chevron, .icon-chevron-down { transition: transform 0.12s ease; }
   details[open] > summary .icon-chevron-down, .ne-more .icon-chevron-down { transform: rotate(180deg); }
-  .inspector .trip, .inspector details.trip summary, .inspector .trip-plain {
-    display: flex; flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; gap: var(--space-4);
+  .inspector details.trip summary, .inspector .trip-plain {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.75rem 16px;
+    grid-template-areas:
+      "left price chevron"
+      "meta meta meta";
+    align-items: center;
+    column-gap: var(--space-8);
+    row-gap: var(--space-2);
   }
-  .inspector .trip .left { flex: 1 1 auto; min-width: 0; }
+  .inspector .trip .left, .inspector .trip-plain .left { grid-area: left; }
+  .inspector .trip-price, .inspector .trip-plain .trip-price { grid-area: price; }
+  .inspector .trip .right, .inspector .trip-plain .right { grid-area: meta; }
+  .inspector details.trip summary .icon-chevron-down, .inspector .trip-chevron-slot { grid-area: chevron; }
+  .inspector .trip .left { min-width: 0; }
+  .inspector .trip .when { white-space: nowrap; }
   details.trip { display: block; }
   .inspector .trip .right, .inspector .trip-plain .right, .inspector details.trip summary .right {
-    margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; text-align: right; flex: 0 0 5.75rem; width: 5.75rem; max-width: 5.75rem;
+    display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: flex-end;
+    gap: var(--space-2) var(--space-4); width: auto; max-width: none; min-width: 0; margin: 0;
   }
-  .trip-price, .inspector .trip .right > b {
-    display: block; width: 100%; text-align: right; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+  .inspector .trip .right > *, .inspector .trip-plain .right > * { flex: 0 0 auto; white-space: nowrap; }
   }
-  details.trip summary .icon-chevron-down, details.list-row summary .icon-chevron-down { flex: none; align-self: center; }
-  .leaflet-control-zoom a { font-family: Inter, system-ui, -apple-system, sans-serif; font-size: 16px; font-weight: 600; line-height: 26px; }
+  .trip-price {
+    display: block; width: 5.75rem; text-align: right; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .trip-chevron-slot { width: 16px; height: 16px; }
+  details.trip summary .icon-chevron-down, details.list-row summary .icon-chevron-down { flex: none; align-self: center; justify-self: end; }
+  .leaflet-control-zoom a { display: block; }
+  .grid.dense details.trip summary, .grid.dense .trip-plain {
+    grid-template-columns: minmax(0, 1fr) 5.25rem 16px;
+  }
+  .grid.dense .trip-price { width: 5.25rem; }
   .list-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem auto; gap: var(--space-8); align-items: center; }
   .list-line .price { text-align: right; }
   .ne-trip > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .ne-row-main b, .ne-head-price, .ne-trip-price { justify-self: end; text-align: right; }
-  a.check, a.mini, .drawer a, #ne-view a { display: inline-flex; align-items: center; gap: var(--space-4); }
+  a.check, a.mini, .drawer a, #ne-view a:not(.leaflet-control-zoom a) { display: inline-flex; align-items: center; gap: var(--space-4); }
   .peakstar, .tag.snow, .sched { display: inline-flex; align-items: center; gap: var(--space-2); }
   @media (max-width: 600px) {
     .top {
@@ -420,10 +440,13 @@
       padding: var(--space-8);
       height: auto;
     }
-    .top .brand { flex: 1 1 100%; min-width: 0; }
+    .top .brand { flex: 1 1 auto; min-width: 0; order: 1; }
     .top .brand h1 { overflow: visible; text-overflow: unset; white-space: nowrap; font-size: 20px; line-height: 24px; }
+    .top .nav-right { display: contents; }
+    .top #view-toggle { order: 2; margin-left: auto; }
+    .top .phase-switch { order: 3; }
+    .top .date-filter { order: 4; margin-left: auto; }
     .phase-switch, .nav-right { flex: 0 0 auto; }
-    .nav-right { margin-left: auto; gap: var(--space-8); }
     .top .seg-btn { font-size: 14px; line-height: 20px; padding: var(--space-4) var(--space-8); }
     .top .date-filter select { max-width: 118px; font-size: 14px; }
   }
@@ -454,7 +477,10 @@
   .ne-stats { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); padding: var(--space-4) var(--space-8); font-size: 12px; line-height: 16px; color: var(--color-text-secondary); border-bottom: var(--border); }
   .ne-stats b { font-weight: 600; }
   .ne-snow { padding: 0 var(--space-8); border-bottom: var(--border); font-size: 14px; line-height: 20px; color: var(--color-accent); }
-  .ne-snow > summary { cursor: pointer; padding: var(--space-4) 0; }
+  .ne-snow > summary { cursor: pointer; padding: var(--space-4) 0; list-style: none; display: flex; align-items: center; gap: var(--space-4); }
+  .ne-snow > summary::-webkit-details-marker { display: none; }
+  .ne-snow > summary::marker { content: ""; }
+  .ne-snow > summary .icon-chevron-down { margin-left: auto; }
   .ne-snow-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); padding: var(--space-2) 0 var(--space-4); }
   .ne-snow-days span { background: var(--color-snow-soft); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-4); }
   .ne-trip { border-bottom: var(--border); background: var(--color-surface); }
@@ -840,9 +866,9 @@ function tripCard(o, m) {
   const summary = '<div class="left"><span class="when">' + esc(o.date_label) + '</span>' + peak
     + '<span>' + esc(String(o.length || "").replace("-day", "d").replace("1d", "1d")) + "</span>"
     + '<span class="sched"><i class="dot" style="background:' + schedDot(o.schedule) + '"></i>' + esc(schedName(o.schedule)) + "</span>"
-    + level + '</div><div class="right"><b class="trip-price">' + esc(o.price_badge) + '</b><span>' + seats + '</span>' + snowText(o) + travelBits(o) + '</div>';
+    + level + '</div><b class="trip-price">' + esc(o.price_badge) + '</b><div class="right"><span>' + seats + '</span>' + snowText(o) + travelBits(o) + '</div>';
   const drawer = travelDrawer(o, m);
-  if (!drawer) return '<div class="trip trip-plain">' + summary + '</div>';
+  if (!drawer) return '<div class="trip trip-plain">' + summary + '<span class="trip-chevron-slot" aria-hidden="true"></span></div>';
   return '<details class="trip"><summary>' + summary + icon("chevron-down") + '</summary>' + drawer + '</details>';
 }
 
