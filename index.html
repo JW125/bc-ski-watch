@@ -255,7 +255,8 @@
   .grid { display: grid; grid-template-columns: 1fr; gap: 0; }
   .grid.dense { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-8); }
   .trip { border: 0; border-bottom: var(--border); border-radius: var(--radius-none); padding: var(--space-4) var(--space-8); background: var(--color-surface); display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; min-width: 0; }
-  .grid.dense .trip { padding: var(--space-4); font-size: 12px; line-height: 16px; }
+  .grid.dense .trip { padding: 0; font-size: 12px; line-height: 16px; }
+  .grid.dense .trip-plain { padding: var(--space-4) var(--space-8); }
   .grid.dense .lvl { display: none; }
   .grid.dense .trip .when { font-size: 14px; line-height: 20px; }
   .trip .left, .trip .right { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; min-width: 0; }
@@ -321,7 +322,7 @@
   details.trip summary, details.list-row summary { list-style: none; cursor: pointer; }
   details.trip summary::-webkit-details-marker, details.list-row summary::-webkit-details-marker { display: none; }
   details.trip summary { display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-8); }
-  .grid.dense details.trip summary { padding: var(--space-4); flex-wrap: nowrap; gap: var(--space-2) var(--space-4); }
+  .grid.dense details.trip summary { padding: var(--space-4) var(--space-8); flex-wrap: nowrap; gap: var(--space-2) var(--space-4); }
   .trip-plain { display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; }
   .travelbit { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-text-secondary); white-space: normal; }
   .conflict { color: var(--color-warning); font-weight: 600; }
@@ -364,9 +365,10 @@
     left: calc(-1 * var(--hit-x, 0px)); right: calc(-1 * var(--hit-x, 0px));
     top: calc(-1 * var(--hit-y, 0px)); bottom: calc(-1 * var(--hit-y, 0px));
   }
-  .range-row input::after, details.trip summary::after, details.list-row summary::after {
+  details.trip summary::after, details.list-row summary::after {
     content: ""; position: absolute; inset: 0; background: transparent;
   }
+  #list-view details.list-row > .drawer { padding-left: 0; padding-right: 0; }
   @media (max-width: 600px) {
     .range-row { gap: var(--space-8); }
     .range-row input { min-height: 44px; }
@@ -450,12 +452,24 @@
   .inspector .grid.dense .right > * { white-space: nowrap; flex: none; max-width: 100%; }
   .grid.dense .travelbit, .grid.dense .conflict { flex: none; }
   .grid.dense .conflict { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+  .inspector .trip-main { display: contents; }
   @media (max-width: 768px) {
     .inspector .grid.dense { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
     .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain {
-      display: flex; flex-wrap: wrap; align-items: center;
-      grid-template-columns: none; grid-template-areas: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content 16px;
+      align-items: center;
       gap: var(--space-2) var(--space-4);
+      padding-left: var(--space-8);
+      padding-right: var(--space-8);
+    }
+    .inspector .grid.dense .trip-main {
+      display: flex; flex-wrap: wrap; align-items: center;
+      gap: var(--space-2) var(--space-4); min-width: 0; grid-column: 1;
+    }
+    .inspector .grid.dense .trip-price { grid-column: 2; justify-self: end; margin-left: 0; }
+    .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot {
+      grid-column: 3; width: 16px; justify-self: end;
     }
     .inspector .grid.dense .left, .inspector .grid.dense .right, .inspector .grid.dense details.trip summary .right {
       display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
@@ -469,8 +483,21 @@
     }
     .inspector .grid.dense .trip-price { width: auto; margin-left: auto; text-align: right; }
     .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot { flex: none; margin-left: 0; }
-    .inspector .grid.dense > details.trip, .inspector .grid.dense > .trip-plain { padding: 0; }
+    .inspector .grid.dense > details.trip { padding: 0; }
+    .inspector .grid.dense > .trip-plain { padding: var(--space-4) var(--space-8); }
     .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain { min-height: 43px; }
+  }
+  @media (max-width: 389px) {
+    .inspector .grid.dense details.trip:has(.conflict) summary, .inspector .grid.dense .trip-plain:has(.conflict) {
+      grid-template-areas:
+        "left price chevron"
+        "right right right";
+    }
+    .inspector .grid.dense details.trip:has(.conflict) .trip-main, .inspector .grid.dense .trip-plain:has(.conflict) .trip-main { display: contents; }
+    .inspector .grid.dense details.trip:has(.conflict) .left, .inspector .grid.dense .trip-plain:has(.conflict) .left { grid-area: left; }
+    .inspector .grid.dense details.trip:has(.conflict) .right, .inspector .grid.dense .trip-plain:has(.conflict) .right { grid-area: right; }
+    .inspector .grid.dense details.trip:has(.conflict) .trip-price, .inspector .grid.dense .trip-plain:has(.conflict) .trip-price { grid-area: price; }
+    .inspector .grid.dense details.trip:has(.conflict) .icon-chevron-down, .inspector .grid.dense .trip-plain:has(.conflict) .trip-chevron-slot { grid-area: chevron; }
   }
   .list-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem auto; gap: var(--space-8); align-items: center; }
   .list-line .price { text-align: right; }
@@ -913,10 +940,10 @@ function tripCard(o, m) {
   const peak = o.peak ? '<span class="peakstar" title="Peak Window">' + icon("star") + '<span class="sr">Peak</span></span>' : "";
   const seats = o.seats && o.seats !== "Check site" ? esc(o.seats) + " left" : "Seats: check site";
   const level = o.level ? '<span class="lvl">' + esc(o.level) + "</span>" : "";
-  const summary = '<div class="left"><span class="when">' + esc(o.date_label) + '</span>' + peak
+  const summary = '<div class="trip-main"><div class="left"><span class="when">' + esc(o.date_label) + '</span>' + peak
     + '<span>' + esc(String(o.length || "").replace("-day", "d").replace("1d", "1d")) + "</span>"
     + '<span class="sched"><i class="dot" style="background:' + schedDot(o.schedule) + '"></i>' + esc(schedName(o.schedule)) + "</span>"
-    + level + '</div><b class="trip-price">' + esc(o.price_badge) + '</b><div class="right"><span>' + seats + '</span>' + snowText(o) + travelBits(o) + '</div>';
+    + level + '</div><div class="right"><span>' + seats + '</span>' + snowText(o) + travelBits(o) + '</div></div><b class="trip-price">' + esc(o.price_badge) + '</b>';
   const drawer = travelDrawer(o, m);
   if (!drawer) return '<div class="trip trip-plain">' + summary + '<span class="trip-chevron-slot" aria-hidden="true"></span></div>';
   return '<details class="trip"><summary>' + summary + icon("chevron-down") + '</summary>' + drawer + '</details>';
@@ -1275,6 +1302,7 @@ document.getElementById("date-filter").addEventListener("change", (e) => {
   dateFilter = e.target.value;
   document.getElementById("range-row").hidden = dateFilter !== "range";
   refreshViews();
+  setTimeout(function(){ expandControlsWhereRoom(); }, 0);
 });
 document.getElementById("range-start").addEventListener("change", refreshViews);
 document.getElementById("range-end").addEventListener("change", refreshViews);
@@ -1370,7 +1398,7 @@ function expandPinsWhereRoom(){
     } else pin.classList.remove("pin-hit");
   });
 }
-var HIT_SELECTOR = ".seg-btn, button.chip, #ne-legend button, a.check, #list-view a.mini, details.ne-snow > summary, details.ne-trip > summary, .ne-more, .clear-filters, .retry-btn, .drawer a, .ne-block a, .ne-lesson a, .ne-muted a, .range-row input";
+var HIT_SELECTOR = ".seg-btn, button.chip, #date-filter, #ne-legend button, a.check, #list-view a.mini, details.ne-snow > summary, details.ne-trip > summary, .ne-more, .clear-filters, .retry-btn, .drawer a, .ne-block a, .ne-lesson a, .ne-muted a, .range-row input";
 function sentenceLink(el){
   if (!el.matches(".drawer a, .ne-block a, .ne-lesson a, .ne-muted a")) return false;
   var parent = el.parentElement;
@@ -1418,10 +1446,17 @@ function revealFocused(el){
   if (!pin) return;
   var map = pin.closest(".leaflet-container");
   if (!map) return;
-  var pr = pin.getBoundingClientRect();
+  var face = pin.querySelector(".pin") || pin;
+  var pr = face.getBoundingClientRect();
   var mr = map.getBoundingClientRect();
   if (pr.left < mr.left || pr.right > mr.right || pr.top < mr.top || pr.bottom > mr.bottom) {
-    pin.scrollIntoView({block: "nearest", inline: "nearest"});
+    face.scrollIntoView({block: "nearest", inline: "nearest"});
+    pr = face.getBoundingClientRect();
+    mr = map.getBoundingClientRect();
+    var dx = pr.left < mr.left ? pr.left - mr.left : pr.right > mr.right ? pr.right - mr.right : 0;
+    var dy = pr.top < mr.top ? pr.top - mr.top : pr.bottom > mr.bottom ? pr.bottom - mr.bottom : 0;
+    var leaflet = map.id === "map-price" ? priceMap : map.id === "map-sched" ? schedMap : map.neMap;
+    if (leaflet && (dx || dy)) leaflet.panBy([dx, dy], {animate: false});
   }
 }
 document.addEventListener("focusin", function(e){ revealFocused(e.target); });
