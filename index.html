@@ -368,7 +368,16 @@
   details.trip summary::after, details.list-row summary::after {
     content: ""; position: absolute; inset: 0; background: transparent;
   }
-  #list-view details.list-row > .drawer { padding-left: 0; padding-right: 0; }
+  #list-view .list-row, #list-view .list-row-plain { padding: 0; }
+  #list-view details.list-row > summary, #list-view .list-row-plain {
+    display: grid; grid-template-columns: minmax(0, 1fr) 16px; column-gap: var(--space-8);
+    padding: var(--space-8); align-items: end;
+  }
+  #list-view .list-line { grid-column: 1 / -1; }
+  #list-view .list-sub { grid-column: 1; }
+  #list-view details.list-row > summary .icon-chevron-down { grid-column: 2; grid-row: 2; width: 16px; justify-self: end; align-self: center; }
+  #list-view details.list-row[open] > summary, #list-view details.list-row > summary:hover, #list-view .list-row-plain:hover { background: var(--color-hover); }
+  #list-view details.list-row > .drawer { padding-left: var(--space-8); padding-right: var(--space-8); }
   @media (max-width: 600px) {
     .range-row { gap: var(--space-8); }
     .range-row input { min-height: 44px; }
@@ -427,9 +436,6 @@
   }
   .inspector .trip .right > *, .inspector .trip-plain .right > * { flex: 0 0 auto; white-space: nowrap; }
   }
-  .trip-price {
-    display: block; width: 5.75rem; text-align: right; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
   .trip-chevron-slot { width: 16px; height: 16px; }
   details.trip summary .icon-chevron-down, details.list-row summary .icon-chevron-down { flex: none; align-self: center; justify-self: end; }
   .leaflet-control-zoom a { display: block; }
@@ -485,7 +491,8 @@
     .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot { flex: none; margin-left: 0; }
     .inspector .grid.dense > details.trip { padding: 0; }
     .inspector .grid.dense > .trip-plain { padding: var(--space-4) var(--space-8); }
-    .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain { min-height: 43px; }
+    .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain { min-height: 43px; align-content: center; align-items: center; padding-top: 5px; padding-bottom: 3px; column-gap: var(--space-8); }
+    .inspector .grid.dense .trip-price { text-align: right; }
   }
   @media (max-width: 389px) {
     .inspector .grid.dense details.trip:has(.conflict) summary, .inspector .grid.dense .trip-plain:has(.conflict) {
@@ -500,6 +507,10 @@
     .inspector .grid.dense details.trip:has(.conflict) .icon-chevron-down, .inspector .grid.dense .trip-plain:has(.conflict) .trip-chevron-slot { grid-area: chevron; }
   }
   .list-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem auto; gap: var(--space-8); align-items: center; }
+  .inspector .trip-price, .inspector .trip-plain .trip-price { display: block; width: 5.75rem; text-align: right; justify-self: end; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .inspector details.trip summary, .inspector .trip-plain { column-gap: var(--space-8); }
+  .inspector details.trip summary .icon-chevron-down, .inspector .trip-chevron-slot { width: 16px; }
+  .grid.dense details.trip summary, .grid.dense .trip-plain { column-gap: var(--space-8); }
   .list-line .price { text-align: right; }
   .ne-trip > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .ne-row-main b, .ne-head-price, .ne-trip-price { justify-self: end; text-align: right; }
