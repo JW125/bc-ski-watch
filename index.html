@@ -267,6 +267,7 @@
   .dot { width: 8px; height: 8px; border-radius: var(--radius-round); display: inline-block; }
   .sched { display: inline-flex; align-items: center; gap: var(--space-4); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-text-secondary); }
   .empty { color: var(--color-text-muted); padding: var(--space-16) var(--space-8); }
+  p.empty { margin: 0 0 var(--space-8); }
   .pin {
     display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap; color: var(--color-map-text); font: 600 12px/1 Inter, system-ui, -apple-system, sans-serif;
@@ -324,10 +325,11 @@
   .trip-plain { display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; }
   .travelbit { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--color-text-secondary); white-space: normal; }
   .conflict { color: var(--color-warning); font-weight: 600; }
-  .drawer { padding: var(--space-4) var(--space-8) var(--space-8); font-size: 14px; line-height: 20px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+  .drawer { padding: var(--space-4) var(--space-8) var(--space-8); font-size: 14px; line-height: 20px; color: var(--color-text-secondary); overflow-wrap: normal; }
+  .drawer .trip-date { white-space: nowrap; }
   .drawer a { margin-right: var(--space-8); font-weight: 600; font-size: 14px; color: var(--color-text); }
   .list-line { display: flex; justify-content: space-between; gap: var(--space-8); align-items: center; }
-  .list-line b.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 20px; font-weight: 600; min-width: 0; }
+  .list-line b.name { overflow: visible; text-overflow: unset; white-space: normal; font-size: 16px; line-height: 20px; font-weight: 600; min-width: 0; }
   .list-line .price { font-weight: 600; white-space: nowrap; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
   .list-sub { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; margin-top: var(--space-2); font-size: 12px; line-height: 16px; color: var(--color-text-secondary); }
   a.mini { text-decoration: none; color: var(--color-text); font-weight: 600; font-size: 14px; padding: var(--space-2); position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; flex: none; }
@@ -354,8 +356,13 @@
 
 
   /* Touch areas grow only into unused space, never over another control. */
-  button.chip, .seg-btn, a.check, a.mini, .date-filter select, #ne-view .legend button, .ne-more, button.clear-filters, button.retry-btn, .range-row input, details.trip summary, details.list-row summary, .pin {
+  button.chip, .seg-btn, a.check, a.mini, .date-filter select, #ne-legend button, #ne-view .legend button, .ne-more, button.clear-filters, button.retry-btn, .range-row input, details.trip summary, details.list-row summary, details.ne-snow > summary, details.ne-trip > summary, .drawer a, .ne-block a, .ne-lesson a, .ne-muted a, .pin {
     position: relative;
+  }
+  .seg-btn::after, button.chip::after, #ne-legend button::after, a.check::after, #list-view a.mini::after, details.ne-snow > summary::after, details.ne-trip > summary::after, .ne-more::after, .clear-filters::after, .retry-btn::after, .drawer a::after, .ne-block a::after, .ne-lesson a::after, .ne-muted a::after, .range-row input::after {
+    content: ""; position: absolute; background: transparent; pointer-events: auto;
+    left: calc(-1 * var(--hit-x, 0px)); right: calc(-1 * var(--hit-x, 0px));
+    top: calc(-1 * var(--hit-y, 0px)); bottom: calc(-1 * var(--hit-y, 0px));
   }
   .range-row input::after, details.trip summary::after, details.list-row summary::after {
     content: ""; position: absolute; inset: 0; background: transparent;
@@ -364,11 +371,11 @@
     .range-row { gap: var(--space-8); }
     .range-row input { min-height: 44px; }
     details.trip summary, details.list-row summary, .trip-plain, .list-row-plain { min-height: 44px; }
-    .pin.pin-hit::after {
-      content: ""; position: absolute; background: transparent;
-      left: calc(-1 * var(--pin-hit-x, 0px)); right: calc(-1 * var(--pin-hit-x, 0px));
-      top: calc(-1 * var(--pin-hit-y, 0px)); bottom: calc(-1 * var(--pin-hit-y, 0px));
-    }
+  }
+  .pin.pin-hit::after {
+    content: ""; position: absolute; background: transparent;
+    left: calc(-1 * var(--pin-hit-x, 0px)); right: calc(-1 * var(--pin-hit-x, 0px));
+    top: calc(-1 * var(--pin-hit-y, 0px)); bottom: calc(-1 * var(--pin-hit-y, 0px));
   }
   .toolbar.fade-left, .pills-row.fade-left {
     mask-image: linear-gradient(to right, transparent, var(--color-text) var(--space-8), var(--color-text) 100%);
@@ -382,6 +389,10 @@
 
   body, .leaflet-container { font-size: 14px; line-height: 20px; font-weight: 400; font-family: Inter, system-ui, -apple-system, sans-serif; }
   .leaflet-container { font-size: 12px; line-height: 16px; }
+  .leaflet-container:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: var(--focus-offset-inset);
+  }
   button, select, input, textarea { font-family: Inter, system-ui, -apple-system, sans-serif; }
   .heli-coverage { font-size: 14px; line-height: 20px; }
   .top { height: auto; min-height: 38px; padding-top: var(--space-4); padding-bottom: var(--space-4); }
@@ -436,9 +447,29 @@
   }
   .grid.dense .when, .grid.dense .sched { white-space: nowrap; }
   .grid.dense .right, .grid.dense .travelbit, .grid.dense .conflict { max-width: 100%; min-width: 0; }
-  .inspector .grid.dense .right > * { white-space: normal; flex: 0 1 auto; max-width: 100%; }
-  .grid.dense .travelbit, .grid.dense .conflict { flex: 1 1 100%; }
-  .grid.dense .conflict { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .inspector .grid.dense .right > * { white-space: nowrap; flex: none; max-width: 100%; }
+  .grid.dense .travelbit, .grid.dense .conflict { flex: none; }
+  .grid.dense .conflict { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+  @media (max-width: 768px) {
+    .inspector .grid.dense { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+    .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain {
+      display: flex; flex-wrap: wrap; align-items: center;
+      grid-template-columns: none; grid-template-areas: none;
+      gap: var(--space-2) var(--space-4);
+    }
+    .inspector .grid.dense .left, .inspector .grid.dense .right, .inspector .grid.dense details.trip summary .right {
+      display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+      flex: 1 1 auto; min-width: 0; overflow-wrap: normal; justify-content: flex-start;
+    }
+    .inspector .grid.dense .left > *, .inspector .grid.dense .right > *,
+    .inspector .grid.dense .when, .inspector .grid.dense .sched,
+    .inspector .grid.dense .travelbit, .inspector .grid.dense .conflict,
+    .inspector .grid.dense .trip-price {
+      flex: none; white-space: nowrap;
+    }
+    .inspector .grid.dense .trip-price { width: auto; margin-left: auto; text-align: right; }
+    .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot { flex: none; margin-left: 0; }
+  }
   .list-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem auto; gap: var(--space-8); align-items: center; }
   .list-line .price { text-align: right; }
   .ne-trip > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
@@ -545,10 +576,10 @@
   .ne-total-line { font-size: 14px; line-height: 20px; }
   #ne-view .ne-resort-head .ne-head-price { margin-left: auto; margin-right: var(--space-4); font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   #ne-multi { padding: var(--space-2) var(--space-8) var(--space-4); border-bottom: var(--border); background: var(--color-surface); }
-  .ne-filter-line { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-2); }
+  .ne-filter-line { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-2); }
   .ne-filter-label { flex: 0 0 52px; font-size: 12px; line-height: 16px; color: var(--color-text-muted); font-weight: 600; }
-  .ne-filter-line .chip { flex: 1 1 0; min-width: 0; padding: var(--space-2) var(--space-2); text-align: center; font-size: 14px; line-height: 20px; white-space: nowrap; }
-  .ne-filter-line [data-md-option="weekend"] { flex: 1.15 1 0; }
+  .ne-filter-line .chip { flex: 0 0 auto; min-width: max-content; padding: var(--space-2) var(--space-8); text-align: center; font-size: 14px; line-height: 20px; white-space: nowrap; }
+  .ne-filter-line [data-md-option="weekend"] { flex: 0 0 auto; }
   .ne-trip-rule { display: block; color: var(--color-text-muted); font-size: 12px; line-height: 16px; margin-top: var(--space-2); white-space: normal; }
   .empty.ne-empty { padding: var(--space-12); }
   @media (max-width: 768px) {
@@ -591,7 +622,7 @@
     <button class="chip" data-len="4" type="button">4+ day</button>
     <button class="chip" data-quick="midweek" type="button">Midweek</button>
     <button class="chip" data-quick="weekend" type="button">Weekend</button>
-    <button class="chip" data-quick="peak" type="button">Feb Peak <svg class="icon icon-star" aria-hidden="true" focusable="false" class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg></button>
+    <button class="chip" data-quick="peak" type="button">Feb Peak <svg class="icon icon-star lucide lucide-star" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg></button>
     <button class="chip" data-quick="shuttle" type="button">Shuttle incl.</button>
     <button class="chip" data-quick="direct" type="button">Direct flight</button>
   </div>
@@ -667,12 +698,12 @@ function esc(s) {
 }
 
 const ICONS = {
-  'snowflake': '<svg class="icon icon-snowflake" aria-hidden="true" focusable="false" class="lucide lucide-snowflake" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m10 20-1.25-2.5L6 18" /> <path d="M10 4 8.75 6.5 6 6" /> <path d="m14 20 1.25-2.5L18 18" /> <path d="m14 4 1.25 2.5L18 6" /> <path d="m17 21-3-6h-4" /> <path d="m17 3-3 6 1.5 3" /> <path d="M2 12h6.5L10 9" /> <path d="m20 10-1.5 2 1.5 2" /> <path d="M22 12h-6.5L14 15" /> <path d="m4 10 1.5 2L4 14" /> <path d="m7 21 3-6-1.5-3" /> <path d="m7 3 3 6h4" /> </svg>',
-  'plane': '<svg class="icon icon-plane" aria-hidden="true" focusable="false" class="lucide lucide-plane" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" /> </svg>',
-  'arrow-up-right': '<svg class="icon icon-arrow-up-right" aria-hidden="true" focusable="false" class="lucide lucide-arrow-up-right" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg>',
-  'chevron-down': '<svg class="icon icon-chevron-down" aria-hidden="true" focusable="false" class="lucide lucide-chevron-down" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg>',
-  'star': '<svg class="icon icon-star" aria-hidden="true" focusable="false" class="lucide lucide-star" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg>',
-  'triangle-alert': '<svg class="icon icon-triangle-alert" aria-hidden="true" focusable="false" class="lucide lucide-triangle-alert" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /> </svg>'
+  'snowflake': '<svg class="icon icon-snowflake lucide lucide-snowflake" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m10 20-1.25-2.5L6 18" /> <path d="M10 4 8.75 6.5 6 6" /> <path d="m14 20 1.25-2.5L18 18" /> <path d="m14 4 1.25 2.5L18 6" /> <path d="m17 21-3-6h-4" /> <path d="m17 3-3 6 1.5 3" /> <path d="M2 12h6.5L10 9" /> <path d="m20 10-1.5 2 1.5 2" /> <path d="M22 12h-6.5L14 15" /> <path d="m4 10 1.5 2L4 14" /> <path d="m7 21 3-6-1.5-3" /> <path d="m7 3 3 6h4" /> </svg>',
+  'plane': '<svg class="icon icon-plane lucide lucide-plane" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2" /> </svg>',
+  'arrow-up-right': '<svg class="icon icon-arrow-up-right lucide lucide-arrow-up-right" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M7 7h10v10" /> <path d="M7 17 17 7" /> </svg>',
+  'chevron-down': '<svg class="icon icon-chevron-down lucide lucide-chevron-down" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m6 9 6 6 6-6" /> </svg>',
+  'star': '<svg class="icon icon-star lucide lucide-star" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /> </svg>',
+  'triangle-alert': '<svg class="icon icon-triangle-alert lucide lucide-triangle-alert" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /> </svg>'
 };
 function icon(name) { return ICONS[name] || ""; }
 function withExt(label) {
@@ -858,7 +889,7 @@ function travelDrawer(o, m) {
   const f = t.flight || {};
   const r = t.return_flight || {};
   let html = '<div class="drawer">';
-  html += '<div>Leave NYC ' + esc(t.depart_nyc_date) + ' → Return ' + esc(t.return_nyc_date) + '</div>';
+  html += '<div>Leave NYC <span class="trip-date">' + esc(t.depart_nyc_date) + '</span> → Return <span class="trip-date">' + esc(t.return_nyc_date) + '</span></div>';
   (t.schedule && t.schedule.outbound || []).forEach(line => { html += '<div>' + esc(line) + '</div>'; });
   (t.schedule && t.schedule.return || []).forEach(line => { html += '<div>' + esc(line) + '</div>'; });
   if (t.return_note) html += '<div>' + esc(t.return_note) + '</div>';
@@ -1304,6 +1335,9 @@ function updateScrollFades(){
     row.classList.toggle("fade-right", max > 1 && row.scrollLeft < max - 1);
   });
 }
+function overlapsSpan(a0, a1, b0, b1){
+  return a0 < b1 - 0.5 && a1 > b0 + 0.5;
+}
 function expandPinsWhereRoom(){
   var pins = Array.prototype.slice.call(document.querySelectorAll(".pin"));
   pins.forEach(function(pin){
@@ -1317,24 +1351,83 @@ function expandPinsWhereRoom(){
       if (other === pin) return;
       var o = other.getBoundingClientRect();
       if (o.width <= 0) return;
-      var gapX = r.left >= o.right ? r.left - o.right : o.left >= r.right ? o.left - r.right : -1;
-      var gapY = r.top >= o.bottom ? r.top - o.bottom : o.top >= r.bottom ? o.top - r.bottom : -1;
-      if (gapX >= 0) growX = Math.min(growX, gapX / 2);
-      if (gapY >= 0) growY = Math.min(growY, gapY / 2);
-      if (gapX < 0 && gapY < 0) { growX = 0; growY = 0; }
+      var sideBySide = overlapsSpan(r.top, r.bottom, o.top, o.bottom);
+      var stacked = overlapsSpan(r.left, r.right, o.left, o.right);
+      if (sideBySide && o.left >= r.right) growX = Math.min(growX, (o.left - r.right) / 2);
+      if (sideBySide && o.right <= r.left) growX = Math.min(growX, (r.left - o.right) / 2);
+      if (stacked && o.top >= r.bottom) growY = Math.min(growY, (o.top - r.bottom) / 2);
+      if (stacked && o.bottom <= r.top) growY = Math.min(growY, (r.top - o.bottom) / 2);
+      if (sideBySide && stacked) { growX = 0; growY = 0; }
     });
     if (growX > 0.5 || growY > 0.5) {
-      pin.style.setProperty("--pin-hit-x", growX.toFixed(1) + "px");
-      pin.style.setProperty("--pin-hit-y", growY.toFixed(1) + "px");
+      pin.style.setProperty("--pin-hit-x", Math.max(0, growX).toFixed(1) + "px");
+      pin.style.setProperty("--pin-hit-y", Math.max(0, growY).toFixed(1) + "px");
       pin.classList.add("pin-hit");
     } else pin.classList.remove("pin-hit");
   });
 }
+var HIT_SELECTOR = ".seg-btn, button.chip, #ne-legend button, a.check, #list-view a.mini, details.ne-snow > summary, details.ne-trip > summary, .ne-more, .clear-filters, .retry-btn, .drawer a, .ne-block a, .ne-lesson a, .ne-muted a, .range-row input";
+function sentenceLink(el){
+  if (!el.matches(".drawer a, .ne-block a, .ne-lesson a, .ne-muted a")) return false;
+  var parent = el.parentElement;
+  if (!parent) return false;
+  var text = (parent.textContent || "").replace(el.textContent || "", "").trim();
+  return text.length > 0;
+}
+function expandControlsWhereRoom(){
+  var nodes = Array.prototype.slice.call(document.querySelectorAll(HIT_SELECTOR)).filter(function(el){
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && !sentenceLink(el);
+  });
+  nodes.forEach(function(el){
+    el.style.removeProperty("--hit-x");
+    el.style.removeProperty("--hit-y");
+  });
+  nodes.forEach(function(el){
+    var r = el.getBoundingClientRect();
+    var want = innerWidth <= 600 ? 44 : 36;
+    var growX = Math.max(0, (want - r.width) / 2);
+    var growY = Math.max(0, (want - r.height) / 2);
+    nodes.forEach(function(other){
+      if (other === el) return;
+      var o = other.getBoundingClientRect();
+      var sideBySide = overlapsSpan(r.top, r.bottom, o.top, o.bottom);
+      var stacked = overlapsSpan(r.left, r.right, o.left, o.right);
+      if (sideBySide && o.left >= r.right) growX = Math.min(growX, Math.max(0, (o.left - r.right) / 2));
+      if (sideBySide && o.right <= r.left) growX = Math.min(growX, Math.max(0, (r.left - o.right) / 2));
+      if (stacked && o.top >= r.bottom) growY = Math.min(growY, Math.max(0, (o.top - r.bottom) / 2));
+      if (stacked && o.bottom <= r.top) growY = Math.min(growY, Math.max(0, (r.top - o.bottom) / 2));
+      if (sideBySide && stacked) { growX = 0; growY = 0; }
+    });
+    el.style.setProperty("--hit-x", Math.max(0, growX).toFixed(1) + "px");
+    el.style.setProperty("--hit-y", Math.max(0, growY).toFixed(1) + "px");
+  });
+}
+function revealFocused(el){
+  if (!(el instanceof Element) || innerWidth > 600) return;
+  var row = el.closest(".pills-row, .toolbar");
+  if (row && row.contains(el)) {
+    el.scrollIntoView({block: "nearest", inline: "nearest"});
+    return;
+  }
+  var pin = el.closest(".pin-wrap");
+  if (!pin) return;
+  var map = pin.closest(".leaflet-container");
+  if (!map) return;
+  var pr = pin.getBoundingClientRect();
+  var mr = map.getBoundingClientRect();
+  if (pr.left < mr.left || pr.right > mr.right || pr.top < mr.top || pr.bottom > mr.bottom) {
+    pin.scrollIntoView({block: "nearest", inline: "nearest"});
+  }
+}
+document.addEventListener("focusin", function(e){ revealFocused(e.target); });
 document.addEventListener("scroll", updateScrollFades, true);
-addEventListener("resize", function(){ updateScrollFades(); expandPinsWhereRoom(); });
+addEventListener("resize", function(){ updateScrollFades(); expandPinsWhereRoom(); expandControlsWhereRoom(); });
+document.addEventListener("click", function(){ setTimeout(function(){ expandPinsWhereRoom(); expandControlsWhereRoom(); }, 60); });
 updateScrollFades();
 expandPinsWhereRoom();
-setTimeout(expandPinsWhereRoom, 400);
+expandControlsWhereRoom();
+setTimeout(function(){ expandPinsWhereRoom(); expandControlsWhereRoom(); }, 400);
 
 
 </script>
@@ -2037,7 +2130,33 @@ setTimeout(expandPinsWhereRoom, 400);
   function fitNE() {
     if (!map || !NE || !NE.resorts.length) return;
     const pts = NE.resorts.filter(r => num(r.lat) && num(r.lon)).map(r => [r.lat, r.lon]);
-    if (pts.length) map.fitBounds(pts, {paddingTopLeft: [44, 20], paddingBottomRight: [44, 20], maxZoom: 9, animate: false});
+    if (NE.origin && num(NE.origin.lat) && num(NE.origin.lon)) pts.push([NE.origin.lat, NE.origin.lon]);
+    if (pts.length) map.fitBounds(pts, {paddingTopLeft: [44, 28], paddingBottomRight: [108, 40], maxZoom: 9, animate: false});
+    keepOriginLabelInside();
+  }
+
+  function keepOriginLabelInside() {
+    const lab = document.querySelector("#ne-map .ne-origin-label");
+    const mapEl = $("ne-map");
+    if (!lab || !mapEl) return;
+    lab.style.left = "";
+    lab.style.right = "";
+    lab.style.top = "";
+    const mapBox = mapEl.getBoundingClientRect();
+    let box = lab.getBoundingClientRect();
+    if (box.right > mapBox.right - 4) {
+      lab.style.left = "auto";
+      lab.style.right = "8px";
+    }
+    box = lab.getBoundingClientRect();
+    if (box.left < mapBox.left + 4) {
+      lab.style.left = "8px";
+      lab.style.right = "auto";
+    }
+    box = lab.getBoundingClientRect();
+    if (box.bottom > mapBox.bottom - 4) lab.style.top = (-8 - (box.bottom - (mapBox.bottom - 4))) + "px";
+    box = lab.getBoundingClientRect();
+    if (box.top < mapBox.top + 4) lab.style.top = (-8 + ((mapBox.top + 4) - box.top)) + "px";
   }
 
   function initMap() {
@@ -2058,7 +2177,7 @@ setTimeout(expandPinsWhereRoom, 400);
     map.on("dragstart", () => { userMoved = true; });
     map.getContainer().addEventListener("wheel", () => { userMoved = true; }, {passive:true});
     map.getContainer().querySelectorAll(".leaflet-control-zoom a").forEach(el => el.addEventListener("click", () => { userMoved = true; }));
-    map.on("zoomend moveend resize", placeLabels);
+    map.on("zoomend moveend resize", function(){ placeLabels(); keepOriginLabelInside(); });
     if (window.ResizeObserver) {
       let last = "";
       new ResizeObserver(() => {
@@ -2070,6 +2189,7 @@ setTimeout(expandPinsWhereRoom, 400);
         map.invalidateSize({animate:false});
         if (!userMoved) fitNE();
         placeLabels();
+        keepOriginLabelInside();
       }).observe($("ne-map"));
     }
   }
