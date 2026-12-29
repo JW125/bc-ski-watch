@@ -1909,7 +1909,7 @@ installSelectHitFallback();
   function fitNE() {
     if (!map || !NE || !NE.resorts.length) return;
     const pts = NE.resorts.filter(r => num(r.lat) && num(r.lon)).map(r => [r.lat, r.lon]);
-    if (pts.length) map.fitBounds(pts, {paddingTopLeft: [44, 22], paddingBottomRight: [44, 20], maxZoom: 9, animate: false});
+    if (pts.length) map.fitBounds(pts, {paddingTopLeft: [44, 20], paddingBottomRight: [44, 20], maxZoom: 9, animate: false});
   }
 
   function initMap() {
