@@ -469,6 +469,8 @@
     }
     .inspector .grid.dense .trip-price { width: auto; margin-left: auto; text-align: right; }
     .inspector .grid.dense .icon-chevron-down, .inspector .grid.dense .trip-chevron-slot { flex: none; margin-left: 0; }
+    .inspector .grid.dense > details.trip, .inspector .grid.dense > .trip-plain { padding: 0; }
+    .inspector .grid.dense details.trip summary, .inspector .grid.dense .trip-plain { min-height: 43px; }
   }
   .list-line { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem auto; gap: var(--space-8); align-items: center; }
   .list-line .price { text-align: right; }
@@ -513,7 +515,9 @@
   .ne-pill { font-size: 12px; padding: var(--space-2) var(--space-4); border-width: var(--border-width-strong); line-height: 16px; box-shadow: var(--shadow-map); cursor: pointer; }
   .ne-leader { position: absolute; left: 0; top: 0; height: var(--border-width); background: var(--color-text-secondary); transform-origin: 0 0; pointer-events: none; opacity: .75; }
   .ne-origin { position: absolute; left: 0; top: 0; }
-  .ne-origin-label { position: absolute; left: var(--space-8); top: calc(-1 * var(--space-8)); white-space: nowrap; font: 600 12px Inter, system-ui, -apple-system, sans-serif; color: var(--color-text-secondary); background: var(--color-label-bg); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); }
+  .ne-origin-label { position: absolute; left: var(--space-8); top: calc(-1 * var(--space-8)); white-space: nowrap; font: 600 12px Inter, system-ui, -apple-system, sans-serif; color: var(--color-text-secondary); background: var(--color-label-bg); padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); z-index: 1; }
+  .ne-origin-label.behind { z-index: 0; }
+  .pin.ne-pill { z-index: 2; }
   #ne-view .legend { justify-content: space-between; align-items: center; gap: var(--space-4); font-size: 12px; line-height: 16px; padding: var(--space-4) var(--space-8); border-bottom: var(--border); }
   #ne-view .legend button { border: var(--border-control); background: var(--color-surface); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-8); font: inherit; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
   #ne-inspect { height: 560px; }
@@ -2139,24 +2143,57 @@ setTimeout(function(){ expandPinsWhereRoom(); expandControlsWhereRoom(); }, 400)
     const lab = document.querySelector("#ne-map .ne-origin-label");
     const mapEl = $("ne-map");
     if (!lab || !mapEl) return;
-    lab.style.left = "";
-    lab.style.right = "";
-    lab.style.top = "";
+    const originMarker = mapEl._originMarker;
+    lab.classList.remove("behind");
+    if (originMarker) originMarker.setZIndexOffset(0);
     const mapBox = mapEl.getBoundingClientRect();
-    let box = lab.getBoundingClientRect();
-    if (box.right > mapBox.right - 4) {
-      lab.style.left = "auto";
-      lab.style.right = "8px";
+    const pills = [...document.querySelectorAll("#ne-map .pin.ne-pill")].map(p => p.getBoundingClientRect());
+    const spots = [
+      {left: "8px", right: "auto", top: "-8px", bottom: "auto"},
+      {left: "auto", right: "8px", top: "-8px", bottom: "auto"},
+      {left: "8px", right: "auto", top: "auto", bottom: "8px"},
+      {left: "auto", right: "8px", top: "auto", bottom: "8px"},
+      {left: "-50%", right: "auto", top: "auto", bottom: "10px"},
+      {left: "-50%", right: "auto", top: "10px", bottom: "auto"}
+    ];
+    function apply(spot) {
+      lab.style.left = spot.left;
+      lab.style.right = spot.right;
+      lab.style.top = spot.top;
+      lab.style.bottom = spot.bottom;
+      if (spot.left === "-50%") lab.style.transform = "translateX(-50%)";
+      else lab.style.transform = "";
     }
-    box = lab.getBoundingClientRect();
-    if (box.left < mapBox.left + 4) {
+    function clearOfPrices(box) {
+      return pills.every(p => box.right <= p.left + 0.5 || box.left >= p.right - 0.5 || box.bottom <= p.top + 0.5 || box.top >= p.bottom - 0.5);
+    }
+    function insideMap(box) {
+      return box.left >= mapBox.left + 4 && box.right <= mapBox.right - 4 && box.top >= mapBox.top + 4 && box.bottom <= mapBox.bottom - 4;
+    }
+    let fallback = null;
+    for (const spot of spots) {
+      apply(spot);
+      const box = lab.getBoundingClientRect();
+      if (!insideMap(box)) continue;
+      if (clearOfPrices(box)) return;
+      if (!fallback) fallback = spot;
+    }
+    apply(fallback || spots[0]);
+    const box = lab.getBoundingClientRect();
+    if (!insideMap(box)) {
       lab.style.left = "8px";
       lab.style.right = "auto";
+      lab.style.top = "-8px";
+      lab.style.bottom = "auto";
+      lab.style.transform = "";
+      const again = lab.getBoundingClientRect();
+      if (again.right > mapBox.right - 4) { lab.style.left = "auto"; lab.style.right = "8px"; }
+      if (again.left < mapBox.left + 4) { lab.style.left = "8px"; lab.style.right = "auto"; }
     }
-    box = lab.getBoundingClientRect();
-    if (box.bottom > mapBox.bottom - 4) lab.style.top = (-8 - (box.bottom - (mapBox.bottom - 4))) + "px";
-    box = lab.getBoundingClientRect();
-    if (box.top < mapBox.top + 4) lab.style.top = (-8 + ((mapBox.top + 4) - box.top)) + "px";
+    if (!clearOfPrices(lab.getBoundingClientRect())) {
+      lab.classList.add("behind");
+      if (originMarker) originMarker.setZIndexOffset(-1000);
+    }
   }
 
   function initMap() {
@@ -2165,11 +2202,12 @@ setTimeout(function(){ expandPinsWhereRoom(); expandControlsWhereRoom(); }, 400)
     L.tileLayer(tiles, tileOpts).addTo(map);
     layer = L.layerGroup().addTo(map);
     if (NE.origin && num(NE.origin.lat) && num(NE.origin.lon)) {
-      L.marker([NE.origin.lat, NE.origin.lon], {
+      const originMarker = L.marker([NE.origin.lat, NE.origin.lon], {
         title: "NYC AVE92", interactive: false, keyboard: false,
         icon: L.divIcon({className: "pin-wrap", iconSize: [0,0], iconAnchor: [0,0],
           html: '<div class="pin-anchor"><i class="pin-dot" style="background:var(--color-map-inactive)"></i><span class="ne-origin-label">NYC AVE92</span></div>'})
       }).addTo(map);
+      $("ne-map")._originMarker = originMarker;
     }
     fitNE();
     $("ne-map").neMap = map;
@@ -2211,6 +2249,7 @@ setTimeout(function(){ expandPinsWhereRoom(); expandControlsWhereRoom(); }, 400)
       markers.push({r, marker});
     });
     placeLabels();
+    keepOriginLabelInside();
   }
 
   function renderNE() {
